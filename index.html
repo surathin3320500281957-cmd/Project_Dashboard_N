@@ -1245,6 +1245,16 @@
 
     <section>
       <div class="section-head">
+        <h2 class="section-title"><span class="n"></span>สำนักงาน</h2>
+        <span class="section-sub">กดกล่องเพื่อเลือกสำนักงาน (เลือกได้หลายแห่ง) · ตัวเลขตามตัวกรองปัจจุบัน · แท่งสี = สัดส่วนสำรวจแล้ว/ยังไม่สำรวจของสำนักงานนั้น</span>
+        <button type="button" class="btn-clear-office no-print" id="phBtnClearOffice" style="display:none;">ล้างที่เลือก</button>
+      </div>
+      <div class="ofc-legend no-print" id="phOfficeLegend"></div>
+      <div id="phOfficeCards"></div>
+    </section>
+
+    <section>
+      <div class="section-head">
         <h2 class="section-title"><span class="n"></span>ผลสำรวจแยกตามหัวข้อ</h2>
         <span class="section-sub">การ์ดแรกนับทุกหน่วย (สำรวจแล้ว/ยังไม่สำรวจ) ส่วนอีก 4 การ์ดนับเฉพาะหน่วยที่สำรวจแล้วเท่านั้น (ตามตัวกรอง/สถานะปัจจุบัน)</span>
       </div>
@@ -1748,7 +1758,7 @@ function updateCharts(rows){
 }
 document.getElementById('btnClearOffice').addEventListener('click', ()=>{ selOffices.clear(); refresh(); });
 
-const selOfficesA = new Set(), selOfficesW = new Set(), selOfficesC = new Set();
+const selOfficesA = new Set(), selOfficesW = new Set(), selOfficesC = new Set(), selOfficesP = new Set();
 function divStyle(d){ const ds = uniqueSorted(RAW_DATA.map(r=>r.div)); const i = ds.indexOf(d); return GROUP_STYLES[(i<0?0:i) % GROUP_STYLES.length]; }
 const OFC_HEX = {teal:'#0EA5A0',purple:'#7C4DFF',green:'#22C55E',gold:'#FFB020',red:'#FF5A5F',primary:'#2E5BFF'};
 /* กล่องสำนักงานสำหรับ tab ที่เป็นข้อมูลระดับหน่วย (Active / หน่วยว่าง / การเปลี่ยนแปลง): นับหน่วยต่อสำนักงานแยกตามสถานะ ผ่านรอบเดียว */
@@ -1759,8 +1769,9 @@ function ofcRenderUnits(c){
   const map = new Map();
   for(const r of c.base){
     let o = map.get(r.office_name);
-    if(!o){ o = {name:r.office_name, div:r.div, n:0, c:{}, p:new Set()}; map.set(r.office_name, o); }
+    if(!o){ o = {name:r.office_name, div:r.div, n:0, c:{}, e:{}, p:new Set()}; map.set(r.office_name, o); }
     o.n++; const k = c.keyOf(r); o.c[k] = (o.c[k]||0)+1; o.p.add(r.proj_code);
+    if(c.extras) for(const x of c.extras){ if(x.test(r)) o.e[x.label] = (o.e[x.label]||0)+1; }
   }
   if(!map.size){ box.innerHTML = '<div class="ofc-empty">ไม่มีข้อมูลตามตัวกรองปัจจุบัน</div>'; return; }
   const byDiv = new Map();
@@ -1774,6 +1785,9 @@ function ofcRenderUnits(c){
       const rows = c.parts.map(p=>{
         const v = o.c[p.k]||0, pc = o.n>0 ? pct(v/o.n*100)+'%' : '';
         return `<li class="${c.hi===p.k?'on':''}" title="${escapeHtml(p.label)} ${pc}"><i style="background:${p.color}"></i><span>${escapeHtml(p.label)}</span><b>${fmt(v)}</b></li>`;
+      }).join('') + (c.extras||[]).map(x=>{
+        const v = o.e[x.label]||0, pc = o.n>0 ? pct(v/o.n*100)+'%' : '';
+        return `<li title="${escapeHtml(x.label)} ${pc}"><i style="background:${x.color}"></i><span>${escapeHtml(x.label)}</span><b>${fmt(v)}</b></li>`;
       }).join('');
       return `<button type="button" class="ofc${sel?' sel':''}${dim?' dim':''}" data-office="${escapeHtml(o.name)}" aria-pressed="${sel}">
         <div class="ofc-name" title="${escapeHtml(o.name)}">${escapeHtml(o.name.replace(/สำนักงาน/g,'').trim()||o.name)}</div>
@@ -3900,6 +3914,7 @@ function getPhysicalBase(excludeId){
   return PHYSICAL_UNITS.filter(r=>{
     if(excludeId!=='phDiv' && vals.phDiv && r.div!==vals.phDiv) return false;
     if(excludeId!=='phOffice' && vals.phOffice && r.office_name!==vals.phOffice) return false;
+    if(excludeId!=='phOffice' && selOfficesP.size && !selOfficesP.has(r.office_name)) return false;
     if(excludeId!=='phProjName' && vals.phProjName && r.proj_name!==vals.phProjName) return false;
     if(excludeId!=='phType' && vals.phType && r.proj_type!==vals.phType) return false;
     if(excludeId!=='phIncome' && vals.phIncome && r.type_name!==vals.phIncome) return false;
@@ -3940,6 +3955,7 @@ function currentFilterTextPhysical(){
   const filterVals = physicalFilterIds.map(id=>document.getElementById(id).value).filter(Boolean);
   const q = document.getElementById('phSearch').value.trim();
   const parts = [...filterVals];
+  if(selOfficesP.size) parts.push('สำนักงาน: '+[...selOfficesP].join(', '));
   if(q) parts.push(`ค้นหา "${q}"`);
   if(phStatusFilter) parts.push(`สถานะ: ${VACANT_STATUS_DEF[phStatusFilter].label}`);
   return parts.length? parts.join(' · ') : 'ไม่มีการกรอง (แสดงข้อมูลทั้งหมด)';
@@ -3954,6 +3970,7 @@ function renderChipsPhysical(){
       chips.push(`<span class="chip" style="background:${meta.color};" data-clear="${id}">${meta.label}: ${escapeHtml(val)}<button type="button" aria-label="ลบตัวกรอง">✕</button></span>`);
     }
   });
+  if(selOfficesP.size){ chips.push(`<span class="chip" style="background:${FILTER_META.fOffice.color};" data-clear="selOff">${escapeHtml(ofcSelText(selOfficesP))}<button type="button" aria-label="ลบตัวกรอง">✕</button></span>`); }
   const q = document.getElementById('phSearch').value.trim();
   if(q){
     chips.push(`<span class="chip" style="background:${FILTER_META_PH.phSearch.color};" data-clear="phSearch">ค้นหา: “${escapeHtml(q)}”<button type="button" aria-label="ลบตัวกรอง">✕</button></span>`);
@@ -3965,7 +3982,8 @@ function renderChipsPhysical(){
   chipBar.querySelectorAll('.chip button').forEach(btn=>{
     btn.addEventListener('click', ()=>{
       const id = btn.parentElement.getAttribute('data-clear');
-      if(id==='phStatus'){ phStatusFilter = null; }
+      if(id==='selOff'){ selOfficesP.clear(); }
+      else if(id==='phStatus'){ phStatusFilter = null; }
       else { document.getElementById(id).value = ''; }
       refreshPhysical();
     });
@@ -4595,6 +4613,19 @@ function exportDetailExcelPhysical(){
 }
 
 /* ---------- Master refresh + init (lazy) ---------- */
+function updateOfficesPhysical(){
+  const isNo = v => String(v||'').includes('ไม่');
+  let b = getPhysicalBase('phOffice'); if(phStatusFilter) b = b.filter(r=>r.status===phStatusFilter);
+  ofcRenderUnits({box:'phOfficeCards',clr:'phBtnClearOffice',legend:'phOfficeLegend',base:b,sel:selOfficesP,
+    parts:[{k:'สำรวจแล้ว',label:'สำรวจแล้ว',color:'#059669'},{k:'ยังไม่สำรวจ',label:'ยังไม่สำรวจ',color:'#F97316'}],
+    keyOf:r=>r.survey_status_label,hi:null,unit:'หน่วย',officeSel:'phOffice',refresh:refreshPhysical,
+    extras:[
+      {label:'ซ่อม',color:'#DC2626',test:r=>r.surveyed&&r.room_condition&&!isNo(r.room_condition)},
+      {label:'ไม่ซ่อม',color:'#22C55E',test:r=>r.surveyed&&r.room_condition&&isNo(r.room_condition)},
+      {label:'อยู่อาศัย',color:'#7C3AED',test:r=>r.surveyed&&r.occupancy&&!isNo(r.occupancy)},
+      {label:'มีรูปถ่าย',color:'#2E5BFF',test:r=>r.has_photo_label==='มี'}
+    ]});
+}
 function refreshPhysical(){
   updateFilterOptionsPhysical();
   const base = getPhysicalBase();
@@ -4602,6 +4633,7 @@ function refreshPhysical(){
   updateKpiPhysical(base);
   const rows = phStatusFilter ? base.filter(r=>r.status===phStatusFilter) : base;
   phDetailPage = 0;
+  updateOfficesPhysical();
   updateChartsPhysical(rows);
   renderSummaryPhysical(rows);
   renderDetailPhysical(rows);
@@ -4613,7 +4645,7 @@ async function initPhysicalTab(){
   physicalTabInited = true;
   PHYSICAL_UNITS = await buildPhysicalUnits();
   initPhysicalCharts();
-  physicalFilterIds.forEach(id=> document.getElementById(id).addEventListener('change', refreshPhysical));
+  physicalFilterIds.forEach(id=> document.getElementById(id).addEventListener('change', ()=>{ if(id==='phOffice') selOfficesP.clear(); refreshPhysical(); }));
   document.getElementById('phSearch').addEventListener('input', ()=>{
     clearTimeout(window._phSearchDebounce);
     window._phSearchDebounce = setTimeout(refreshPhysical, 180);
@@ -4622,6 +4654,7 @@ async function initPhysicalTab(){
     physicalFilterIds.forEach(id=> document.getElementById(id).value = '');
     document.getElementById('phSearch').value = '';
     phStatusFilter = null;
+    selOfficesP.clear();
     refreshPhysical();
   });
   document.getElementById('phDetailPrev').addEventListener('click', ()=>{
@@ -4913,6 +4946,36 @@ async function _projectList(a){
   return res;
 }
 
+
+/* ---------- เครื่องมือ: survey_summary (แท็บสภาพอาคารว่าง ตามกราฟโดนัททั้ง 6 หัวข้อ) ---------- */
+const _SV_TOP=[['occupancy','การอยู่อาศัย','อยู่อาศัย','ไม่อยู่อาศัย'],['room_condition','สภาพห้อง','ซ่อม','ไม่ซ่อม'],['asset','ทรัพย์สิน','มี','ไม่มี'],['water_meter','มิเตอร์น้ำ','มี','ไม่มี'],['elec_meter','มิเตอร์ไฟ','มี','ไม่มี']];
+const _SV_BLANK='(ไม่มีข้อมูล)';
+const _SV_KEYS=_SV_TOP.map(x=>x[0]).concat(['has_photo']);
+const _SV_DONE='สำรวจแล้ว';
+function _svRow(name,rs){
+  const sv=rs.filter(r=>r.surveyed===_SV_DONE);
+  const o={name,n_units:rs.length,n_projects:new Set(rs.map(r=>r.project)).size,surveyed:sv.length,not_surveyed:rs.length-sv.length};
+  _SV_TOP.forEach(([k,l,y,n])=>{const c={};c[y]=0;c[n]=0;c[_SV_BLANK]=0;sv.forEach(r=>{const raw=r[k];if(raw===''||raw==null||raw===_SV_BLANK){c[_SV_BLANK]++;}else if(String(raw).includes('ไม่')){c[n]++;}else{c[y]++;}});o[k]=c;});
+  o.has_photo={'มี':rs.filter(r=>r.has_photo==='มี').length,'ไม่มี':rs.filter(r=>r.has_photo!=='มี').length};
+  return o;
+}
+async function _surveySummary(a){
+  const D=await _ready(),{rows,applied}=_applyF('survey',D.survey,a.filters);
+  const gb=a.group_by||'';if(gb&&!_DIMS.survey[gb])throw new Error('group_by '+gb+' ใช้กับสภาพอาคารว่างไม่ได้ (ใช้ได้: '+Object.keys(_DIMS.survey).join(', ')+')');
+  const res={level:'สภาพอาคารว่าง (หน่วยว่างทั้งหมด แยกสำรวจแล้ว/ยังไม่สำรวจ + ผลสำรวจ 5 หัวข้อตามกราฟโดนัท)',data_date:(document.getElementById('lastUpdated')||{}).textContent||'',filters_applied:applied,condition_text:_condText('survey',applied),
+    note:'หัวข้อ การอยู่อาศัย/สภาพห้อง/ทรัพย์สิน/มิเตอร์น้ำ/มิเตอร์ไฟ นับเฉพาะหน่วยที่สำรวจแล้ว ตามกฎเดียวกับกราฟโดนัท: ค่าที่มีคำว่า "ไม่" = ฝั่งไม่ (ไม่อยู่อาศัย/ไม่ซ่อม/ไม่มี) ค่าอื่น = ฝั่งใช่ (อยู่อาศัย/ซ่อม/มี); "(ไม่มีข้อมูล)" = สำรวจแล้วแต่ช่องนั้นว่าง (กราฟโดนัทไม่แสดง)',total:_svRow('รวม',rows)};
+  if(gb){
+    const g={};rows.forEach(r=>{const k=_blank(r[gb]);(g[k]=g[k]||[]).push(r);});
+    let list=Object.keys(g).map(k=>_svRow(k,g[k]));
+    const sk=['n_units','surveyed','not_surveyed','name'].includes(a.sort_by)?a.sort_by:'n_units';
+    list.sort(sk==='name'?((x,y)=>x.name.localeCompare(y.name,'th')):((x,y)=>y[sk]-x[sk]));
+    res.groups_total=list.length;const lim=a._exp?(a.limit?Math.max(1,Math.min(+a.limit,5000)):5000):Math.max(1,Math.min(+a.limit||30,40));
+    res.groups=list.slice(0,lim);if(list.length>lim)res.groups_hidden=list.length-lim;
+    res.sorted_by=sk;
+  }
+  return res;
+}
+
 /* ---------- เครื่องมือ: data_info ---------- */
 async function _info(){
   const D=await _ready();
@@ -4954,6 +5017,26 @@ async function _expTable(a){
     if(partial)body.push(F.map((k,i)=>{if(i===0)return 'รวมทั้งหมด ('+res.projects_total+' โครงการที่ตรงเงื่อนไข)';return _PL[k][1]==='n'?(res.sums_all_matching[k]||0):'';}));
     P.forEach(o=>body.push(mkr(o)));
     return {head,body,title:'รายโครงการ'+(partial?' ('+P.length+' อันดับแรก จากทั้งหมด '+res.projects_total+' โครงการ)':' (ทั้งหมด '+res.projects_total+' โครงการ)'),cond:res.condition_text+' | เรียงตาม '+res.sorted_by,date:res.data_date};
+  }
+  if(a.kind==='survey_summary'){
+    const res=await _surveySummary(A),gl=_DIMS.survey[a.group_by]||'กลุ่ม';
+    const cols=[];_SV_TOP.forEach(([k,l,y,n])=>{cols.push([k,l,y]);cols.push([k,l,n]);if(res.total[k][_SV_BLANK])cols.push([k,l,_SV_BLANK]);});
+    cols.push(['has_photo','มีรูปถ่าย (ทุกหน่วยว่าง)','มี']);cols.push(['has_photo','มีรูปถ่าย (ทุกหน่วยว่าง)','ไม่มี']);
+    const head=[gl,'จำนวนโครงการ','หน่วยว่างทั้งหมด','สำรวจแล้ว','ยังไม่สำรวจ'].concat(cols.map(c=>c[1]+': '+c[2]));
+    const mk=o=>[o.name,o.n_projects,o.n_units,o.surveyed,o.not_surveyed].concat(cols.map(c=>(o[c[0]]&&o[c[0]][c[2]])||0));
+    const G=res.groups||[],T=res.groups_total,body=[];let suffix='';
+    const tot=Object.assign({},res.total);tot.name='รวมทั้งหมด'+(a.group_by?' ('+T+' '+gl+')':'');
+    if(!a.group_by){body.push(mk(tot));}
+    else{
+      const partial=G.length<T;
+      if(partial){
+        const sum={name:'รวม '+G.length+' '+gl+'ที่แสดง (= ผลรวมของแถวด้านล่าง)',n_projects:G.reduce((t,o)=>t+o.n_projects,0),n_units:G.reduce((t,o)=>t+o.n_units,0),surveyed:G.reduce((t,o)=>t+o.surveyed,0),not_surveyed:G.reduce((t,o)=>t+o.not_surveyed,0)};
+        _SV_KEYS.forEach(k=>{sum[k]={};G.forEach(o=>Object.keys(o[k]).forEach(v=>sum[k][v]=(sum[k][v]||0)+o[k][v]));});
+        body.push(mk(sum));body.push(mk(tot));suffix=' ('+G.length+' อันดับแรก จากทั้งหมด '+T+' '+gl+')';
+      }else{body.push(mk(tot));suffix=' (ทั้งหมด '+T+' '+gl+')';}
+      G.forEach(o=>body.push(mk(o)));
+    }
+    return {head,body,title:'สภาพอาคารว่าง ผลสำรวจ'+(a.group_by?' แยกตาม'+gl+suffix:''),cond:res.condition_text+(res.sorted_by?' | เรียงตาม '+res.sorted_by:'')+' | หัวข้อผลสำรวจนับเฉพาะหน่วยที่สำรวจแล้ว',date:res.data_date};
   }
   if(a.kind==='project_summary'){
     const res=await _projectSummary(A),gl=_COM[a.group_by]||'กลุ่ม';
@@ -5029,6 +5112,7 @@ const chatTools={
   data_info:()=>_info(),
   count_units:a=>_countUnits(a),
   project_summary:a=>_projectSummary(a),
+  survey_summary:a=>_surveySummary(a),
   project_list:async a=>{const r=await _projectList(a);delete r._fields;return r;},
   export_table:async a=>{
     const t=await _expTable(a);if(!t.body.length)return {error:'ไม่มีข้อมูลให้ส่งออก'};
