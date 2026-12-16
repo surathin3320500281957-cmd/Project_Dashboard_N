@@ -15,6 +15,8 @@ Input ที่ต้องมีก่อนรัน:
 
 Output:
   - แทนที่ค่า DB64/PB64/CS64/PF64/VC64/CH64/SV64 ใน index.html ให้อัตโนมัติ
+  - แทนที่วันที่ข้อมูล (อ่านจากชีต "อธิบาย" A2 = ใหม่, B2 = เดิม) ใน "อัปเดตข้อมูลล่าสุด"
+    และแถบ 📅 ของ tab เปลี่ยนแปลง (จำนวนวัน, เปลี่ยนเป็น Active, ว่างใหม่ คำนวณให้เอง)
   - พิมพ์ผลตรวจสอบทุกขั้นตอนออกมาให้ไล่เช็คได้ (sum ตัวเลข, สมการอนุรักษ์ ฯลฯ)
 
 📌 นโยบายตัดแถวซ้ำ (เพิ่ม 25 พ.ย. 2569 — ข้อผิดพลาดจากฝั่ง IT ต้นทาง ผู้ใช้อนุมัติให้ตัดทิ้ง):
@@ -423,6 +425,43 @@ else:
         replacement = f'const {name} = "{b64}";'
         html, n = pattern.subn(replacement, html)
         print(f'  {name}: แทนที่ {n} จุด', '✅' if n==1 else '⚠️ ควรเจอ 1 จุดเท่านั้น ตรวจสอบด้วย')
+
+    # --- วันที่ข้อมูล (เพิ่ม 16 ธ.ค. 2569): อ่านจากชีต "อธิบาย" A2 = หน่วยว่างใหม่, B2 = หน่วยว่างเดิม
+    #     แทนที่ "อัปเดตข้อมูลล่าสุด" (lastUpdated — แชทบอทใช้ค่านี้เป็น data_date ด้วย) และแถบ 📅 ใน tab เปลี่ยนแปลง
+    import datetime as _dt
+    _TH_MONTH = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม',
+                 'สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม']
+    def _to_date_be(v):
+        """คืน date ที่ปีเป็น พ.ศ. รับได้ทั้ง datetime (ปี พ.ศ. หรือ ค.ศ.) และข้อความ dd/mm/yyyy"""
+        if isinstance(v, (_dt.datetime, _dt.date)):
+            d = v.date() if isinstance(v, _dt.datetime) else v
+        else:
+            m = re.match(r'\s*(\d{1,2})/(\d{1,2})/(\d{4})', str(v or ''))
+            if not m: return None
+            d = _dt.date(int(m.group(3)), int(m.group(2)), int(m.group(1)))
+        return d.replace(year=d.year + 543) if d.year < 2400 else d
+    _ws_info = wb['อธิบาย'] if 'อธิบาย' in wb.sheetnames else None
+    d_new = _to_date_be(_ws_info['A2'].value) if _ws_info else None
+    d_old = _to_date_be(_ws_info['B2'].value) if _ws_info else None
+    _fmt = lambda d: f'{d.day} {_TH_MONTH[d.month-1]} {d.year}'
+    if not d_new or not d_old:
+        print('  ⚠️ อ่านวันที่ข้อมูลจากชีต "อธิบาย" A2/B2 ไม่ได้ — ไม่ได้แก้วันที่ในหน้า ต้องแก้เอง')
+    else:
+        print(f'  วันที่ข้อมูล: หน่วยว่างใหม่ {_fmt(d_new)} | หน่วยว่างเดิม {_fmt(d_old)}')
+        html, n = re.subn(r"(getElementById\('lastUpdated'\)\.textContent = ')[^']*(';)",
+                          lambda m: m.group(1) + _fmt(d_new) + m.group(2), html)
+        print(f'  lastUpdated: แทนที่ {n} จุด', '✅' if n==1 else '⚠️ ควรเจอ 1 จุด')
+        fc = Counter(c['group'] for c in filtered_comparison)
+        days = (d_new - d_old).days
+        rate = f'{fc["moved_active"]/days:.1f}' if days > 0 else '-'
+        banner = (f'📅 เทียบข้อมูล ณ <b>{_fmt(d_old)}</b> กับ <b>{_fmt(d_new)}</b> (ห่างกัน {days} วัน) '
+                  f'&nbsp;·&nbsp; เปลี่ยนเป็น Active แล้ว <b>{fc["moved_active"]:,} หน่วย</b> (~{rate} หน่วย/วัน) '
+                  f'&nbsp;·&nbsp; ว่างใหม่ <b>{fc["newly_vacant"]:,} หน่วย</b>')
+        html, n = re.subn(r'(<div class="timeframe-banner">)[^<]*(?:<b>[^<]*</b>[^<]*)*(</div>)',
+                          lambda m: m.group(1) + banner + m.group(2), html)
+        print(f'  แถบ 📅 tab เปลี่ยนแปลง: แทนที่ {n} จุด', '✅' if n==1 else '⚠️ ควรเจอ 1 จุด', '→', re.sub('<[^>]+>|&nbsp;', '', banner))
+        if days <= 0: print('  ⚠️ วันที่หน่วยว่างใหม่ไม่ได้อยู่หลังวันที่หน่วยว่างเดิม ตรวจชีต "อธิบาย"')
+
     with open(INDEX_HTML, 'w', encoding='utf-8') as f:
         f.write(html)
     print(f'  บันทึก {INDEX_HTML} เรียบร้อย')
