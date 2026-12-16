@@ -4853,9 +4853,10 @@ async function _countUnits(a){
       return o;});
     list.sort(a.sort_by==='name'?((x,y)=>x.name.localeCompare(y.name,'th')):((x,y)=>y.n-x.n));
     res.groups_total=list.length;
-    const lim=Math.max(1,Math.min(+a.limit||(a.group_by2?20:40),60));
+    const lim=a._exp?(a.limit?Math.max(1,Math.min(+a.limit,5000)):5000):Math.max(1,Math.min(+a.limit||(a.group_by2?20:40),60));
     res.groups=list.slice(0,lim);if(list.length>lim)res.groups_hidden=list.length-lim;
     res.sorted_by=a.sort_by==='name'?'ชื่อ':'จำนวนหน่วย (มากไปน้อย)';
+    if(a.group_by2){const st={};rows.forEach(r=>{const x=_blank(r[a.group_by2]);st[x]=(st[x]||0)+1;});res._sub_totals=st;}
   }
   return res;
 }
@@ -4882,7 +4883,7 @@ async function _projectSummary(a){
       (h.max_pct_active==null||o.pct_active<=h.max_pct_active)&&(h.min_pct_vacant==null||o.pct_vacant>=h.min_pct_vacant)&&(h.min_active_total==null||o.active_total>=h.min_active_total));
     const sk=_PM[a.sort_by]||['pct_active','pct_vacant'].includes(a.sort_by)?a.sort_by:'units_total';
     const dir=a.order==='asc'?1:-1;list.sort((x,y)=>dir*(x[sk]-y[sk]));
-    res.groups_total=list.length;const lim=Math.max(1,Math.min(+a.limit||25,50));
+    res.groups_total=list.length;const lim=a._exp?(a.limit?Math.max(1,Math.min(+a.limit,5000)):5000):Math.max(1,Math.min(+a.limit||25,50));
     res.groups=list.slice(0,lim);if(list.length>lim)res.groups_hidden=list.length-lim;res.sorted_by=sk+(dir<0?' (มากไปน้อย)':' (น้อยไปมาก)');
     if(a.having)res.having=a.having;
   }
@@ -4918,20 +4919,48 @@ async function _info(){
 /* ---------- ไฟล์ส่งออก (Excel/PDF) — ตารางสรุปเท่านั้น ไม่มีรายหน่วย ---------- */
 let chatPendingExp=[];const chatExps={};let _expSeq=0;
 const _bn=_n=>(_n===null||_n===undefined)?'':_n;
+const _SBL={n:'จำนวนหน่วย',name:'ชื่อ'};
 async function _expTable(a){
+  const A=Object.assign({},a,{_exp:true});
   if(a.kind==='project_summary'){
-    const res=await _projectSummary(a),gl=_COM[a.group_by]||'กลุ่ม';
-    const cols=['units_total','active_total','vacant_total','vacant_ready_total','vacant_notready_total','pct_active','pct_vacant'];
+    const res=await _projectSummary(A),gl=_COM[a.group_by]||'กลุ่ม';
+    const cols=['units_total','active_total','vacant_total','vacant_ready_total','vacant_notready_total'];
     const head=[gl,'จำนวนโครงการ','หน่วยเต็ม','หน่วย Active','หน่วยว่างทั้งหมด','ว่างพร้อมขาย','ว่างไม่พร้อมขาย','Active % ของหน่วยเต็ม','ว่าง % ของหน่วยเต็ม'];
-    const row=o=>[o.name,o.n_projects].concat(cols.map(k=>_bn(o[k])));
-    return {head,body:[row(res.total)].concat((res.groups||[]).map(row)),title:'ภาพรวมโครงการ'+(a.group_by?' แยกตาม'+gl:''),cond:res.condition_text,date:res.data_date};
+    const mk=o=>[o.name,o.n_projects].concat(cols.map(k=>_bn(o[k]))).concat([_bn(o.pct_active),_bn(o.pct_vacant)]);
+    const G=res.groups||[],T=res.groups_total,body=[];let suffix='';
+    if(!a.group_by){body.push(mk(res.total));}
+    else{
+      const partial=G.length<T;
+      const ss=_psRow('x',[]);
+      const sum={n_projects:0};cols.forEach(k=>sum[k]=0);G.forEach(o=>{sum.n_projects+=o.n_projects;cols.forEach(k=>sum[k]+=o[k]);});
+      sum.pct_active=_pc(sum.active_total,sum.units_total);sum.pct_vacant=_pc(sum.vacant_total,sum.units_total);
+      if(partial){
+        sum.name='รวม '+G.length+' '+gl+'ที่แสดง (= ผลรวมของแถวด้านล่าง)';body.push(mk(sum));
+        const t=Object.assign({},res.total);t.name='รวมทั้งหมด ('+T+' '+gl+')';body.push(mk(t));
+        body.push(['สัดส่วนที่แสดง ÷ ทั้งหมด (%)',_pc(sum.n_projects,res.total.n_projects)].concat(cols.map(k=>_pc(sum[k],res.total[k]))).concat(['','']));
+        suffix=' ('+G.length+' อันดับแรก จากทั้งหมด '+T+' '+gl+(res.having?' ที่ตรงเงื่อนไข':'')+')';
+      }else{sum.name='รวม (= ผลรวมของแถวด้านล่าง)';body.push(mk(sum));suffix=' (ทั้งหมด '+T+' '+gl+(res.having?' ที่ตรงเงื่อนไข':'')+')';}
+      G.forEach(o=>body.push(mk(o)));
+    }
+    return {head,body,title:'ภาพรวมโครงการ'+(a.group_by?' แยกตาม'+gl+suffix:''),cond:res.condition_text+(res.having?' | เงื่อนไขกลุ่ม: '+JSON.stringify(res.having):'')+(res.sorted_by?' | เรียงตาม '+res.sorted_by:''),date:res.data_date};
   }
-  const res=await _countUnits(a),dims=_DIMS[a.dataset],gl=dims[a.group_by]||'กลุ่ม';
-  const sub=a.group_by2?Array.from(new Set((res.groups||[]).flatMap(g=>Object.keys(g.by||{})))):[];
-  const head=[gl,'จำนวนหน่วย','% ของทั้งหมด','จำนวนโครงการ'].concat(sub.map(s=>(dims[a.group_by2]||'')+': '+s));
-  const row=o=>[o.name,o.n,_bn(o.pct_of_total),o.n_projects].concat(sub.map(s=>(o.by&&o.by[s])||0));
-  const t={name:'รวม',n:res.total.n,pct_of_total:100,n_projects:res.total.n_projects};
-  return {head,body:[row(t)].concat((res.groups||[]).map(row)),title:_DS_LABEL[a.dataset]+(a.group_by?' แยกตาม'+gl:''),cond:res.condition_text,date:res.data_date};
+  const res=await _countUnits(A),dims=_DIMS[a.dataset],gl=dims[a.group_by]||'กลุ่ม',gs=gl.replace(/\s*\(.*?\)/g,'');
+  const G=res.groups||[],T=res.groups_total||0;
+  const sub=a.group_by2?Array.from(new Set(G.flatMap(g=>Object.keys(g.by||{})))):[];
+  const head=[gl,'จำนวนหน่วย','% ของทั้งหมด','จำนวนโครงการ'].concat(sub.map(x=>(dims[a.group_by2]||'')+': '+x));
+  const row=o=>[o.name,o.n,_bn(o.pct_of_total),_bn(o.n_projects)].concat(sub.map(x=>(o.by&&o.by[x])||0));
+  const body=[];let suffix='';
+  if(!a.group_by){body.push(row({name:'รวม',n:res.total.n,pct_of_total:100,n_projects:res.total.n_projects}));}
+  else{
+    const partial=G.length<T,sn=G.reduce((x,o)=>x+o.n,0);
+    const sr={name:'',n:sn,pct_of_total:_pc(sn,res.total.n),n_projects:'',by:{}};sub.forEach(x=>sr.by[x]=G.reduce((y,o)=>y+((o.by&&o.by[x])||0),0));
+    if(partial){sr.name='รวม '+G.length+' '+gs+'ที่แสดง (= ผลรวมของแถวด้านล่าง)';body.push(row(sr));
+      const tr={name:'รวมทั้งหมด ('+T+' '+gs+')',n:res.total.n,pct_of_total:100,n_projects:res.total.n_projects,by:{}};
+      sub.forEach(x=>{tr.by[x]=(res._sub_totals&&res._sub_totals[x])||'';});body.push(row(tr));suffix=' ('+G.length+' อันดับแรก จากทั้งหมด '+T+' '+gs+')';}
+    else{sr.name='รวม (= ผลรวมของแถวด้านล่าง)';sr.pct_of_total=100;sr.n_projects=res.total.n_projects;body.push(row(sr));suffix=' (ทั้งหมด '+T+' '+gs+')';}
+    G.forEach(o=>body.push(row(o)));
+  }
+  return {head,body,title:_DS_LABEL[a.dataset]+(a.group_by?' แยกตาม'+gl+suffix:''),cond:res.condition_text+(res.sorted_by?' | เรียงตาม '+res.sorted_by:''),date:res.data_date};
 }
 function _beStamp(){const n=new Date();return n.getDate()+'-'+(n.getMonth()+1)+'-'+(n.getFullYear()+543);}
 function chatDoExport(id,fmt){
@@ -5015,7 +5044,8 @@ function chatEsc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt
 function chatFmt(t){
   let h=chatEsc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
   const lines=h.split('\n'),out=[];let inUl=false;
-  lines.forEach(l=>{const m=/^\s*[-*•]\s+(.*)$/.exec(l);
+  lines.forEach(l=>{const hm=/^\s*#{1,6}\s+(.*)$/.exec(l);if(hm){if(inUl){out.push('</ul>');inUl=false;}out.push('<p><b>'+hm[1]+'</b></p>');return;}
+    const m=/^\s*[-*•]\s+(.*)$/.exec(l);
     if(m){if(!inUl){out.push('<ul>');inUl=true;}out.push('<li>'+m[1]+'</li>');}
     else{if(inUl){out.push('</ul>');inUl=false;}out.push(l.trim()?'<p>'+l+'</p>':'');}});
   if(inUl)out.push('</ul>');return out.join('');
@@ -5074,7 +5104,6 @@ function chatBig(){const p=document.getElementById('chatPanel');p.classList.togg
   inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();chatSend(inp.value);}});
   if(window.visualViewport){window.visualViewport.addEventListener('resize',chatLayout);window.visualViewport.addEventListener('scroll',chatLayout);}
 })();
-
 </script>
 </body>
 </html>
