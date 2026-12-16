@@ -410,6 +410,42 @@
   table.audit-table th:first-child, table.audit-table td:first-child{text-align:left;}
   table.audit-table td{padding:5px 8px;border-bottom:1px solid var(--line-soft);text-align:right;}
 
+
+  /* ===== กล่องสำนักงาน (tab ภาพรวม) ===== */
+  .btn-clear-office{border:1px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-size:14px;padding:6px 16px;border-radius:999px;cursor:pointer;}
+  .ofc-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--slate);margin:-4px 0 12px;}
+  .ofc-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;}
+  .ofc-group{display:grid;grid-template-columns:86px 1fr;gap:10px;margin-bottom:12px;}
+  .ofc-band{background:var(--gc);color:#fff;border-radius:16px;padding:12px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px;}
+  .ofc-band b{font-size:20px;line-height:1.2;}
+  .ofc-band span{font-size:12.5px;opacity:.9;line-height:1.3;}
+  .ofc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
+  .ofc{all:unset;box-sizing:border-box;display:block;cursor:pointer;background:var(--surface);border:2px solid var(--gc);border-radius:16px;padding:10px 13px 11px;box-shadow:var(--shadow-card);transition:box-shadow .15s,opacity .15s,transform .1s;-webkit-tap-highlight-color:transparent;}
+  .ofc:hover{box-shadow:0 4px 14px rgba(22,27,46,0.14);}
+  .ofc:active{transform:scale(.99);}
+  .ofc.sel{box-shadow:0 0 0 3px var(--gc), 0 4px 14px rgba(22,27,46,0.16);background:var(--gb);}
+  .ofc.dim{opacity:.45;}
+  .ofc-name{font-size:15.5px;font-weight:700;color:var(--ink);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .ofc-big{display:flex;align-items:baseline;gap:8px;white-space:nowrap;margin:1px 0 6px;}
+  .ofc-big b{font-size:27px;font-weight:700;line-height:1.1;color:var(--ink);font-variant-numeric:tabular-nums;}
+  .ofc-big small{font-size:12.5px;color:var(--slate-light);}
+  .ofc-bar{display:flex;height:8px;border-radius:999px;overflow:hidden;background:#E8EBF4;margin-bottom:7px;}
+  .ofc-bar i{display:block;height:100%;min-width:0;}
+  .ofc-rows{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;column-gap:12px;}
+  .ofc-rows li{display:flex;align-items:center;gap:6px;font-size:13px;line-height:1.65;color:var(--slate);min-width:0;}
+  .ofc-rows li i{width:9px;height:9px;border-radius:3px;flex:none;}
+  .ofc-rows li.on b{color:var(--primary-dark);}
+  .ofc-rows li.on span{font-weight:700;color:var(--ink);}
+  .ofc-rows li span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .ofc-rows li b{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:700;}
+  .ofc-empty{padding:30px;text-align:center;color:var(--slate-light);background:var(--surface);border:1px dashed var(--line);border-radius:12px;}
+  @media (max-width:1000px){.ofc-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+  @media (max-width:640px){
+    .ofc-group{grid-template-columns:1fr;gap:8px;}
+    .ofc-band{flex-direction:row;justify-content:space-between;padding:10px 16px;}
+    .ofc-grid{grid-template-columns:1fr;}
+  }
+
   /* ===== Charts ===== */
   .chart-grid{display:grid;grid-template-columns:1fr 2fr;gap:16px;}
   .chart-grid.full{grid-template-columns:1fr 1fr;margin-top:16px;}
@@ -704,35 +740,19 @@
   <section id="kpiSection">
     <div class="section-head">
       <h2 class="section-title"><span class="n"></span>ภาพรวม</h2>
-      <span class="section-sub">คลิกการ์ดเพื่อเลือกเมตริกที่ใช้ในกราฟ และกรองตารางด้านล่าง (คลิกซ้ำเพื่อยกเลิกการกรอง)</span>
+      <span class="section-sub">คลิกการ์ดเพื่อกรองกล่องสำนักงานและตารางด้านล่าง (คลิกซ้ำเพื่อยกเลิกการกรอง)</span>
     </div>
     <div class="kpi-grid" id="kpiGrid"></div>
   </section>
 
-  <section>
+  <section id="officeSection">
     <div class="section-head">
-      <h2 class="section-title"><span class="n"></span>ภาพรวมเชิงกราฟ</h2>
-      <span class="section-sub" id="metricLabel"></span>
+      <h2 class="section-title"><span class="n"></span>สำนักงาน</h2>
+      <span class="section-sub" id="officeSub">กดกล่องเพื่อเลือกสำนักงาน (เลือกได้หลายแห่ง) · ตัวเลขตามตัวกรองปัจจุบัน · แท่งสี = สัดส่วนของหน่วยเต็ม</span>
+      <button type="button" class="btn-clear-office no-print" id="btnClearOffice" style="display:none;">ล้างที่เลือก</button>
     </div>
-    <div class="chart-grid">
-      <div class="chart-card">
-        <h3>สัดส่วนตามกอง</h3>
-        <div class="chart-note" id="noteDiv">สัดส่วนของเมตริกที่เลือก แยกตามกอง</div>
-        <div class="chart-wrap donut-wrap"><canvas id="chartDivDonut"></canvas></div>
-      </div>
-      <div class="chart-card">
-        <h3>อันดับสำนักงาน (ทั้งหมด)</h3>
-        <div class="chart-note" id="noteOffice">เรียงตามเมตริกที่เลือก</div>
-        <div class="rank-list" id="rankOffice"></div>
-      </div>
-    </div>
-    <div class="chart-grid full">
-      <div class="chart-card" style="grid-column:1/-1;">
-        <h3>อันดับโครงการ (Top 10)</h3>
-        <div class="chart-note" id="noteProject">เรียงตามเมตริกที่เลือก</div>
-        <div class="rank-list" id="rankProject"></div>
-      </div>
-    </div>
+    <div class="ofc-legend no-print"><span><i style="background:#2E5BFF"></i>โอนแล้ว</span><span><i style="background:#0EA5A0"></i>Active</span><span><i style="background:#FFB020"></i>ว่างพร้อมขาย</span><span><i style="background:#FF5A5F"></i>ว่างไม่พร้อมขาย</span><span><i style="background:#D5DAE8"></i>ส่วนที่เหลือ</span></div>
+    <div id="officeCards"></div>
   </section>
 
   <section>
@@ -852,28 +872,12 @@
 
     <section>
       <div class="section-head">
-        <h2 class="section-title"><span class="n"></span>ภาพรวมเชิงกราฟ</h2>
-        <span class="section-sub" id="aMetricLabel">จำนวนหน่วย (ตามตัวกรอง/สถานะปัจจุบัน)</span>
+        <h2 class="section-title"><span class="n"></span>สำนักงาน</h2>
+        <span class="section-sub">กดกล่องเพื่อเลือกสำนักงาน (เลือกได้หลายแห่ง) · ตัวเลขตามตัวกรองปัจจุบัน · แท่งสี = สัดส่วนสถานะของหน่วย Active ในสำนักงานนั้น</span>
+        <button type="button" class="btn-clear-office no-print" id="aBtnClearOffice" style="display:none;">ล้างที่เลือก</button>
       </div>
-      <div class="chart-grid">
-        <div class="chart-card">
-          <h3>สัดส่วนตามกอง</h3>
-          <div class="chart-note" id="aNoteDiv">จำนวนหน่วยแยกตามกอง</div>
-          <div class="chart-wrap donut-wrap"><canvas id="chartActiveDonut"></canvas></div>
-        </div>
-        <div class="chart-card">
-          <h3>อันดับสำนักงาน (ทั้งหมด)</h3>
-          <div class="chart-note" id="aNoteOffice">เรียงตามจำนวนหน่วย</div>
-          <div class="rank-list" id="aRankOffice"></div>
-        </div>
-      </div>
-      <div class="chart-grid full">
-        <div class="chart-card" style="grid-column:1/-1;">
-          <h3>อันดับโครงการ (Top 10)</h3>
-          <div class="chart-note" id="aNoteProject">เรียงตามจำนวนหน่วย</div>
-          <div class="rank-list" id="aRankProject"></div>
-        </div>
-      </div>
+      <div class="ofc-legend no-print" id="aOfficeLegend"></div>
+      <div id="aOfficeCards"></div>
     </section>
 
     <section>
@@ -996,28 +1000,12 @@
 
     <section>
       <div class="section-head">
-        <h2 class="section-title"><span class="n"></span>ภาพรวมเชิงกราฟ</h2>
-        <span class="section-sub" id="wMetricLabel">จำนวนหน่วย (ตามตัวกรอง/สถานะปัจจุบัน)</span>
+        <h2 class="section-title"><span class="n"></span>สำนักงาน</h2>
+        <span class="section-sub">กดกล่องเพื่อเลือกสำนักงาน (เลือกได้หลายแห่ง) · ตัวเลขตามตัวกรองปัจจุบัน · แท่งสี = สัดส่วนสถานะของหน่วยว่างในสำนักงานนั้น</span>
+        <button type="button" class="btn-clear-office no-print" id="wBtnClearOffice" style="display:none;">ล้างที่เลือก</button>
       </div>
-      <div class="chart-grid">
-        <div class="chart-card">
-          <h3>สัดส่วนตามกอง</h3>
-          <div class="chart-note" id="wNoteDiv">จำนวนหน่วยแยกตามกอง</div>
-          <div class="chart-wrap donut-wrap"><canvas id="chartVacantDonut"></canvas></div>
-        </div>
-        <div class="chart-card">
-          <h3>อันดับสำนักงาน (ทั้งหมด)</h3>
-          <div class="chart-note" id="wNoteOffice">เรียงตามจำนวนหน่วย</div>
-          <div class="rank-list" id="wRankOffice"></div>
-        </div>
-      </div>
-      <div class="chart-grid full">
-        <div class="chart-card" style="grid-column:1/-1;">
-          <h3>อันดับโครงการ (Top 10)</h3>
-          <div class="chart-note" id="wNoteProject">เรียงตามจำนวนหน่วย</div>
-          <div class="rank-list" id="wRankProject"></div>
-        </div>
-      </div>
+      <div class="ofc-legend no-print" id="wOfficeLegend"></div>
+      <div id="wOfficeCards"></div>
     </section>
 
     <section>
@@ -1126,28 +1114,12 @@
 
     <section>
       <div class="section-head">
-        <h2 class="section-title"><span class="n"></span>ภาพรวมเชิงกราฟ</h2>
-        <span class="section-sub" id="chMetricLabel">จำนวนหน่วย (ตามตัวกรอง/กลุ่มปัจจุบัน)</span>
+        <h2 class="section-title"><span class="n"></span>สำนักงาน</h2>
+        <span class="section-sub">กดกล่องเพื่อเลือกสำนักงาน (เลือกได้หลายแห่ง) · ตัวเลขตามตัวกรองปัจจุบัน · แท่งสี = สัดส่วนกลุ่มการเปลี่ยนแปลงของหน่วยว่างเดิมในสำนักงานนั้น</span>
+        <button type="button" class="btn-clear-office no-print" id="chBtnClearOffice" style="display:none;">ล้างที่เลือก</button>
       </div>
-      <div class="chart-grid">
-        <div class="chart-card">
-          <h3>สัดส่วนตามกอง</h3>
-          <div class="chart-note" id="chNoteDiv">จำนวนหน่วยแยกตามกอง</div>
-          <div class="chart-wrap donut-wrap"><canvas id="chartChangeDonut"></canvas></div>
-        </div>
-        <div class="chart-card">
-          <h3>อันดับสำนักงาน (ทั้งหมด)</h3>
-          <div class="chart-note" id="chNoteOffice">เรียงตามจำนวนหน่วย</div>
-          <div class="rank-list" id="chRankOffice"></div>
-        </div>
-      </div>
-      <div class="chart-grid full">
-        <div class="chart-card" style="grid-column:1/-1;">
-          <h3>อันดับโครงการ (Top 10)</h3>
-          <div class="chart-note" id="chNoteProject">เรียงตามจำนวนหน่วย</div>
-          <div class="rank-list" id="chRankProject"></div>
-        </div>
-      </div>
+      <div class="ofc-legend no-print" id="chOfficeLegend"></div>
+      <div id="chOfficeCards"></div>
     </section>
 
     <section>
@@ -1579,6 +1551,7 @@ function getFiltered(excludeId){
   let rows = RAW_DATA.filter(r=>{
     if(excludeId!=='fDiv' && vals.fDiv && r.div!==vals.fDiv) return false;
     if(excludeId!=='fOffice' && vals.fOffice && r.office_name!==vals.fOffice) return false;
+    if(excludeId!=='fOffice' && selOffices.size && !selOffices.has(r.office_name)) return false;
     if(excludeId!=='fProjName' && vals.fProjName && r.proj_name!==vals.fProjName) return false;
     if(excludeId!=='fType' && vals.fType && r.proj_type!==vals.fType) return false;
     if(excludeId!=='fGroup' && vals.fGroup && r.proj_group!==vals.fGroup) return false;
@@ -1623,6 +1596,7 @@ function sumBy(rows, key){ return rows.reduce((a,r)=>a+(r[key]||0),0); }
 let chDivDonut;
 let selectedMetric = 'total'; // 'total' | 'active' | 'ready' | 'notready'
 let kpiFilterOn = false; // เมื่อเปิดใช้ การ์ด KPI จะทำหน้าที่เป็นตัวกรองตารางด้วย
+const selOffices = new Set(); // สำนักงานที่เลือกจากกล่องสำนักงาน (เลือกได้หลายแห่ง)
 
 const PALETTE = ['#E0762E','#E0B02E','#B8D62E','#4FC24C','#2EB88A','#2EA6D6','#2E76D6','#5B54D6','#9C4FD6','#D64FA0'];
 
@@ -1702,15 +1676,6 @@ function initCharts(){
   Chart.defaults.font.family = "'Sarabun', sans-serif";
   Chart.defaults.color = '#5B6480';
 
-  const ctxDonut = document.getElementById('chartDivDonut').getContext('2d');
-  chDivDonut = new Chart(ctxDonut,{
-    type:'doughnut',
-    data:{labels:[],datasets:[{data:[],backgroundColor:PALETTE}]},
-    options:{
-      responsive:true,maintainAspectRatio:false,cutout:'62%',
-      plugins:{legend:{position:'bottom',labels:{boxWidth:12,font:{family:'Sarabun',size:11}}}}
-    }
-  });
 }
 
 function renderRankList(containerId, items){
@@ -1732,34 +1697,106 @@ function renderRankList(containerId, items){
   }).join('');
 }
 
+/* ---------- กล่องสำนักงาน (แทนกราฟโดนัท/อันดับ) ---------- */
+const OFC_PARTS = [
+  ['units_transferred','โอนแล้ว','#2E5BFF'],
+  ['active_total','Active','#0EA5A0'],
+  ['vacant_ready_total','ว่างพร้อมขาย','#FFB020'],
+  ['vacant_notready_total','ว่างไม่พร้อมขาย','#FF5A5F']
+];
 function updateCharts(rows){
-  const m = METRIC_DEF[selectedMetric];
-  document.getElementById('metricLabel').innerHTML = `กำลังแสดงเมตริก: <b style="color:${m.color};">${m.label}</b>`;
-  ['noteDiv','noteOffice','noteProject'].forEach(id=>{
-    document.getElementById(id).textContent = `เมตริก: ${m.label} (ตามตัวกรองปัจจุบัน)`;
+  // กล่องแสดงทุกสำนักงานตามตัวกรองอื่น ไม่ถูกกรองด้วยตัวเลือกสำนักงานของกล่องเอง (ไม่งั้นกล่องที่ไม่ได้เลือกจะหาย)
+  const base = getFiltered('fOffice');
+  const groups = buildGroupedSummary(base);
+  const box = document.getElementById('officeCards');
+  const clr = document.getElementById('btnClearOffice');
+  if(clr) clr.style.display = selOffices.size ? '' : 'none';
+  if(!groups.length){ box.innerHTML = '<div class="ofc-empty">ไม่มีข้อมูลตามตัวกรองปัจจุบัน</div>'; return; }
+  box.innerHTML = groups.map(g=>{
+    const t = g.totals;
+    const cards = g.offices.map(o=>{
+      const sel = selOffices.has(o.office_name);
+      const dim = selOffices.size && !sel;
+      const sum = OFC_PARTS.reduce((a,p)=>a+(o[p[0]]||0),0);
+      const den = Math.max(o.units_total, sum) || 1;
+      const segs = OFC_PARTS.map(p=>{ const v=o[p[0]]||0; return v>0?`<i style="width:${(v/den*100).toFixed(2)}%;background:${p[2]}"></i>`:''; }).join('');
+      const rows = OFC_PARTS.map(p=>{
+        const v = o[p[0]]||0;
+        const pc = o.units_total>0 ? pct(v/o.units_total*100)+'%' : '';
+        return `<li title="${p[1]} ${pc}"><i style="background:${p[2]}"></i><span>${p[1]}</span><b>${fmt(v)}</b></li>`;
+      }).join('');
+      return `<button type="button" class="ofc${sel?' sel':''}${dim?' dim':''}" data-office="${escapeHtml(o.office_name)}" aria-pressed="${sel}">
+        <div class="ofc-name" title="${escapeHtml(o.office_name)}">${escapeHtml(o.office_name.replace(/สำนักงาน/g,'').trim()||o.office_name)}</div>
+        <div class="ofc-big"><b>${fmt(o.units_total)}</b><small>หน่วยเต็ม · ${o.proj_count.toLocaleString('th-TH')} โครงการ</small></div>
+        <div class="ofc-bar">${segs}</div>
+        <ul class="ofc-rows">${rows}</ul>
+      </button>`;
+    }).join('');
+    return `<div class="ofc-group" style="--gc:${divStyle(g.div).border};--gb:${divStyle(g.div).bg};">
+      <div class="ofc-band"><b>${escapeHtml(g.div)}</b><span>${g.offices.length.toLocaleString('th-TH')} สำนักงาน</span><span>${fmt(t.units_total)} หน่วย</span></div>
+      <div class="ofc-grid">${cards}</div>
+    </div>`;
+  }).join('');
+  box.querySelectorAll('.ofc').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const name = btn.getAttribute('data-office');
+      if(selOffices.has(name)) selOffices.delete(name); else selOffices.add(name);
+      document.getElementById('fOffice').value = ''; // ใช้อย่างใดอย่างหนึ่ง: กล่อง หรือ dropdown
+      refresh();
+    });
   });
-
-  // donut by กอง
-  const divs = uniqueSorted(rows.map(r=>r.div));
-  const divVals = divs.map(d=> sumBy(rows.filter(r=>r.div===d), m.key));
-  chDivDonut.data.labels = divs;
-  chDivDonut.data.datasets[0].data = divVals;
-  chDivDonut.update();
-
-  // ranking by สำนักงาน (ทั้งหมด) — ตัดคำว่า "สำนักงาน" ออกให้ป้ายชื่อสั้นลง
-  const offices = uniqueSorted(rows.map(r=>r.office_name));
-  let officeAgg = offices.map(o=>({
-    name: o.replace(/สำนักงาน/g,'').trim() || o,
-    val: sumBy(rows.filter(r=>r.office_name===o), m.key)
-  }));
-  officeAgg = officeAgg.filter(o=>o.val>0).sort((a,b)=>b.val-a.val);
-  renderRankList('rankOffice', officeAgg);
-
-  // ranking by โครงการ (top 10)
-  let projAgg = [...rows].map(r=>({name:r.proj_name, val:r[m.key]||0}))
-    .filter(p=>p.val>0).sort((a,b)=>b.val-a.val).slice(0,10);
-  renderRankList('rankProject', projAgg);
 }
+document.getElementById('btnClearOffice').addEventListener('click', ()=>{ selOffices.clear(); refresh(); });
+
+const selOfficesA = new Set(), selOfficesW = new Set(), selOfficesC = new Set();
+function divStyle(d){ const ds = uniqueSorted(RAW_DATA.map(r=>r.div)); const i = ds.indexOf(d); return GROUP_STYLES[(i<0?0:i) % GROUP_STYLES.length]; }
+const OFC_HEX = {teal:'#0EA5A0',purple:'#7C4DFF',green:'#22C55E',gold:'#FFB020',red:'#FF5A5F',primary:'#2E5BFF'};
+/* กล่องสำนักงานสำหรับ tab ที่เป็นข้อมูลระดับหน่วย (Active / หน่วยว่าง / การเปลี่ยนแปลง): นับหน่วยต่อสำนักงานแยกตามสถานะ ผ่านรอบเดียว */
+function ofcRenderUnits(c){
+  const box = document.getElementById(c.box), clr = document.getElementById(c.clr), lg = document.getElementById(c.legend);
+  if(clr) clr.style.display = c.sel.size ? '' : 'none';
+  if(lg) lg.innerHTML = c.parts.map(p=>`<span><i style="background:${p.color}"></i>${p.label}</span>`).join('');
+  const map = new Map();
+  for(const r of c.base){
+    let o = map.get(r.office_name);
+    if(!o){ o = {name:r.office_name, div:r.div, n:0, c:{}, p:new Set()}; map.set(r.office_name, o); }
+    o.n++; const k = c.keyOf(r); o.c[k] = (o.c[k]||0)+1; o.p.add(r.proj_code);
+  }
+  if(!map.size){ box.innerHTML = '<div class="ofc-empty">ไม่มีข้อมูลตามตัวกรองปัจจุบัน</div>'; return; }
+  const byDiv = new Map();
+  map.forEach(o=>{ if(!byDiv.has(o.div)) byDiv.set(o.div, []); byDiv.get(o.div).push(o); });
+  box.innerHTML = uniqueSorted([...byDiv.keys()]).map(d=>{
+    const list = byDiv.get(d).sort((a,b)=>b.n-a.n);
+    const tot = list.reduce((a,o)=>a+o.n,0), st = divStyle(d);
+    const cards = list.map(o=>{
+      const sel = c.sel.has(o.name), dim = c.sel.size && !sel;
+      const segs = c.parts.map(p=>{ const v=o.c[p.k]||0; return v>0?`<i style="width:${(v/o.n*100).toFixed(2)}%;background:${p.color}"></i>`:''; }).join('');
+      const rows = c.parts.map(p=>{
+        const v = o.c[p.k]||0, pc = o.n>0 ? pct(v/o.n*100)+'%' : '';
+        return `<li class="${c.hi===p.k?'on':''}" title="${escapeHtml(p.label)} ${pc}"><i style="background:${p.color}"></i><span>${escapeHtml(p.label)}</span><b>${fmt(v)}</b></li>`;
+      }).join('');
+      return `<button type="button" class="ofc${sel?' sel':''}${dim?' dim':''}" data-office="${escapeHtml(o.name)}" aria-pressed="${sel}">
+        <div class="ofc-name" title="${escapeHtml(o.name)}">${escapeHtml(o.name.replace(/สำนักงาน/g,'').trim()||o.name)}</div>
+        <div class="ofc-big"><b>${fmt(o.n)}</b><small>${c.unit} · ${o.p.size.toLocaleString('th-TH')} โครงการ</small></div>
+        <div class="ofc-bar">${segs}</div>
+        <ul class="ofc-rows">${rows}</ul>
+      </button>`;
+    }).join('');
+    return `<div class="ofc-group" style="--gc:${st.border};--gb:${st.bg};">
+      <div class="ofc-band"><b>${escapeHtml(d)}</b><span>${list.length.toLocaleString('th-TH')} สำนักงาน</span><span>${fmt(tot)} ${c.unit}</span></div>
+      <div class="ofc-grid">${cards}</div>
+    </div>`;
+  }).join('');
+  box.onclick = e=>{
+    const b = e.target.closest('.ofc'); if(!b) return;
+    const name = b.getAttribute('data-office');
+    if(c.sel.has(name)) c.sel.delete(name); else c.sel.add(name);
+    document.getElementById(c.officeSel).value = '';
+    c.refresh();
+  };
+  if(clr) clr.onclick = ()=>{ c.sel.clear(); c.refresh(); };
+}
+function ofcSelText(sel){ const nm=[...sel].map(n=>n.replace(/สำนักงาน/g,'').trim()); return `สำนักงาน (${sel.size}): ${nm.length>2?nm.slice(0,2).join(', ')+' +'+(nm.length-2):nm.join(', ')}`; }
 
 /* ---------- KPI cards ---------- */
 function updateKpis(rows){
@@ -1802,13 +1839,13 @@ function updateKpis(rows){
   const grid = document.getElementById('kpiGrid');
   grid.innerHTML = cards.map(c=>{
     const childSelected = METRIC_PARENT[selectedMetric]===c.metric;
-    const isSelected = c.metric===selectedMetric || childSelected;
-    const isFiltering = isSelected && kpiFilterOn;
-    const tagText = !isFiltering ? 'เมตริกที่เลือก'
+    const isFiltering = (c.metric===selectedMetric || childSelected) && kpiFilterOn;
+    const isSelected = isFiltering;
+    const tagText = !isFiltering ? ''
       : (childSelected ? `กรอง: ${METRIC_DEF[selectedMetric].label} ✕` : 'กำลังกรองตาราง ✕');
     return `
     <div class="kpi ${c.cls} ${isSelected?'selected':''} ${isFiltering?'filtering':''}" data-metric="${c.metric}">
-      <div class="kpi-label">${c.label} <span class="tag">${tagText}</span></div>
+      <div class="kpi-label">${c.label} ${tagText?`<span class="tag">${tagText}</span>`:''}</div>
       <div class="kpi-value tabular">${c.value}</div>
       <div class="kpi-sub">${c.sub}</div>
       ${c.projBadge ? `<div class="kpi-proj-badge">${c.projBadge}</div>` : ''}
@@ -2072,6 +2109,10 @@ function renderChips(){
       chips.push(`<span class="chip" style="background:${meta.color};" data-clear="${id}">${meta.label}: ${escapeHtml(val)}<button type="button" aria-label="ลบตัวกรอง">✕</button></span>`);
     }
   });
+  if(selOffices.size){
+    const nm=[...selOffices].map(n=>n.replace(/สำนักงาน/g,'').trim());
+    chips.push(`<span class="chip" style="background:${FILTER_META.fOffice.color};" data-clear="selOffices">สำนักงาน (${selOffices.size}): ${escapeHtml(nm.length>2?nm.slice(0,2).join(', ')+' +'+(nm.length-2):nm.join(', '))}<button type="button" aria-label="ลบตัวกรอง">✕</button></span>`);
+  }
   const q = document.getElementById('fSearch').value.trim();
   if(q){
     chips.push(`<span class="chip" style="background:${FILTER_META.fSearch.color};" data-clear="fSearch">ค้นหา: “${escapeHtml(q)}”<button type="button" aria-label="ลบตัวกรอง">✕</button></span>`);
@@ -2087,6 +2128,8 @@ function renderChips(){
       if(id==='kpiFilter'){
         kpiFilterOn = false;
         selectedMetric = 'total'; // ไม่งั้น metric ย่อยที่เลือกไว้ (เช่น "เช่า") จะยังค้างขับเคลื่อนกราฟอยู่ ทั้งที่ตัวกรองตารางถูกปิดแล้ว
+      } else if(id==='selOffices'){
+        selOffices.clear();
       } else {
         document.getElementById(id).value = '';
       }
@@ -2106,7 +2149,7 @@ function refresh(){
   renderDetail(rows);
 }
 
-filterIds.forEach(id=> document.getElementById(id).addEventListener('change', refresh));
+filterIds.forEach(id=> document.getElementById(id).addEventListener('change', ()=>{ if(id==='fOffice') selOffices.clear(); refresh(); }));
 document.getElementById('fSearch').addEventListener('input', ()=>{
   clearTimeout(window._searchDebounce);
   window._searchDebounce = setTimeout(refresh, 180);
@@ -2114,6 +2157,7 @@ document.getElementById('fSearch').addEventListener('input', ()=>{
 document.getElementById('btnReset').addEventListener('click', ()=>{
   filterIds.forEach(id=> document.getElementById(id).value = '');
   document.getElementById('fSearch').value='';
+  selOffices.clear();
   selectedMetric = 'total'; // รีเซ็ต metric ที่เลือกจากการคลิกการ์ด/badge กลับเป็นค่าเริ่มต้น
   kpiFilterOn = false;      // ไม่งั้นกราฟ+การไฮไลต์การ์ดจะยังค้างอยู่ที่ตัวกรองเดิม
   refresh();
@@ -2127,6 +2171,7 @@ function currentFilterText(){
   const filterVals = filterIds.map(id=>document.getElementById(id).value).filter(Boolean);
   const q = document.getElementById('fSearch').value.trim();
   const parts = [...filterVals];
+  if(selOffices.size) parts.push('สำนักงาน: '+[...selOffices].join(', '));
   if(q) parts.push(`ค้นหา "${q}"`);
   return parts.length? parts.join(' · ') : 'ไม่มีการกรอง (แสดงข้อมูลทั้งหมด)';
 }
@@ -2375,6 +2420,7 @@ function getActiveBase(excludeId){
   return ACTIVE_UNITS.filter(r=>{
     if(excludeId!=='aDiv' && vals.aDiv && r.div!==vals.aDiv) return false;
     if(excludeId!=='aOffice' && vals.aOffice && r.office_name!==vals.aOffice) return false;
+    if(excludeId!=='aOffice' && selOfficesA.size && !selOfficesA.has(r.office_name)) return false;
     if(excludeId!=='aProjName' && vals.aProjName && r.proj_name!==vals.aProjName) return false;
     if(excludeId!=='aType' && vals.aType && r.proj_type!==vals.aType) return false;
     if(excludeId!=='aIncome' && vals.aIncome && r.income_model!==vals.aIncome) return false;
@@ -2414,6 +2460,7 @@ function currentFilterTextActive(){
   const filterVals = activeFilterIds.map(id=>document.getElementById(id).value).filter(Boolean);
   const q = document.getElementById('aSearch').value.trim();
   const parts = [...filterVals];
+  if(selOfficesA.size) parts.push('สำนักงาน: '+[...selOfficesA].join(', '));
   if(q) parts.push(`ค้นหา "${q}"`);
   if(aStatusFilter) parts.push(`สถานะ: ${ACTIVE_STATUS_DEF[aStatusFilter].label}`);
   return parts.length? parts.join(' · ') : 'ไม่มีการกรอง (แสดงข้อมูลทั้งหมด)';
@@ -2429,6 +2476,7 @@ function renderChipsActive(){
       chips.push(`<span class="chip" style="background:${meta.color};" data-clear="${id}">${meta.label}: ${escapeHtml(val)}<button type="button" aria-label="ลบตัวกรอง">✕</button></span>`);
     }
   });
+  if(selOfficesA.size){ chips.push(`<span class="chip" style="background:${FILTER_META.fOffice.color};" data-clear="selOff">${escapeHtml(ofcSelText(selOfficesA))}<button type="button" aria-label="ลบตัวกรอง">✕</button></span>`); }
   const q = document.getElementById('aSearch').value.trim();
   if(q){
     chips.push(`<span class="chip" style="background:${FILTER_META_A.aSearch.color};" data-clear="aSearch">ค้นหา: “${escapeHtml(q)}”<button type="button" aria-label="ลบตัวกรอง">✕</button></span>`);
@@ -2440,6 +2488,7 @@ function renderChipsActive(){
   chipBar.querySelectorAll('.chip button').forEach(btn=>{
     btn.addEventListener('click', ()=>{
       const id = btn.parentElement.getAttribute('data-clear');
+      if(id==='selOff'){ selOfficesA.clear(); refreshActive(); return; }
       if(id==='aStatus'){ aStatusFilter = null; }
       else { document.getElementById(id).value = ''; }
       refreshActive();
@@ -2490,38 +2539,10 @@ function updateKpiActive(base){
 }
 
 /* ---------- กราฟ: โดนัทตามกอง / อันดับสำนักงาน / อันดับโครงการ (ใช้ renderRankList ร่วมกับ tab รวม) ---------- */
-function initActiveCharts(){
-  const ctx = document.getElementById('chartActiveDonut').getContext('2d');
-  chActiveDonut = new Chart(ctx,{
-    type:'doughnut',
-    data:{labels:[],datasets:[{data:[],backgroundColor:PALETTE}]},
-    options:{
-      responsive:true,maintainAspectRatio:false,cutout:'62%',
-      plugins:{legend:{position:'bottom',labels:{boxWidth:12,font:{family:'Sarabun',size:11}}}}
-    }
-  });
-}
+function initActiveCharts(){ /* ไม่มีกราฟแล้ว — ใช้กล่องสำนักงานแทน */ }
 function updateChartsActive(rows){
-  const divs = uniqueSorted(rows.map(r=>r.div));
-  const divVals = divs.map(d=> rows.filter(r=>r.div===d).length);
-  chActiveDonut.data.labels = divs;
-  chActiveDonut.data.datasets[0].data = divVals;
-  chActiveDonut.update();
-
-  const offices = uniqueSorted(rows.map(r=>r.office_name));
-  let officeAggA = offices.map(o=>({
-    name: o.replace(/สำนักงาน/g,'').trim() || o,
-    val: rows.filter(r=>r.office_name===o).length
-  })).filter(o=>o.val>0).sort((a,b)=>b.val-a.val);
-  renderRankList('aRankOffice', officeAggA);
-
-  const projMap = {};
-  rows.forEach(r=>{
-    if(!projMap[r.proj_code]) projMap[r.proj_code] = {name:r.proj_name, val:0};
-    projMap[r.proj_code].val++;
-  });
-  let projAggA = Object.values(projMap).filter(p=>p.val>0).sort((a,b)=>b.val-a.val).slice(0,10);
-  renderRankList('aRankProject', projAggA);
+  ofcRenderUnits({box:'aOfficeCards',clr:'aBtnClearOffice',legend:'aOfficeLegend',base:getActiveBase('aOffice'),sel:selOfficesA,
+    parts:ACTIVE_STATUS_ORDER.map(k=>({k, label:ACTIVE_STATUS_DEF[k].label.replace(/^\(\d\)\s*/,''), color:OFC_HEX[ACTIVE_STATUS_COLOR[k]]})),keyOf:r=>r.status,hi:aStatusFilter,unit:'หน่วย',officeSel:'aOffice',refresh:refreshActive});
 }
 
 /* ---------- ตารางสรุป (กอง -> สำนักงาน) — คอลัมน์สถานะโผล่/ซ่อนตามตัวกรอง ---------- */
@@ -2802,12 +2823,13 @@ function initActiveTab(){
   activeTabInited = true;
   ACTIVE_UNITS = buildActiveUnits();
   initActiveCharts();
-  activeFilterIds.forEach(id=> document.getElementById(id).addEventListener('change', refreshActive));
+  activeFilterIds.forEach(id=> document.getElementById(id).addEventListener('change', ()=>{ if(id==='aOffice') selOfficesA.clear(); refreshActive(); }));
   document.getElementById('aSearch').addEventListener('input', ()=>{
     clearTimeout(window._aSearchDebounce);
     window._aSearchDebounce = setTimeout(refreshActive, 180);
   });
   document.getElementById('aBtnReset').addEventListener('click', ()=>{
+    selOfficesA.clear();
     activeFilterIds.forEach(id=> document.getElementById(id).value = '');
     document.getElementById('aSearch').value = '';
     aStatusFilter = null;
@@ -2892,6 +2914,7 @@ function getVacantBase(excludeId){
   return VACANT_UNITS.filter(r=>{
     if(excludeId!=='wDiv' && vals.wDiv && r.div!==vals.wDiv) return false;
     if(excludeId!=='wOffice' && vals.wOffice && r.office_name!==vals.wOffice) return false;
+    if(excludeId!=='wOffice' && selOfficesW.size && !selOfficesW.has(r.office_name)) return false;
     if(excludeId!=='wProjName' && vals.wProjName && r.proj_name!==vals.wProjName) return false;
     if(excludeId!=='wType' && vals.wType && r.proj_type!==vals.wType) return false;
     if(excludeId!=='wIncome' && vals.wIncome && r.type_name!==vals.wIncome) return false;
@@ -2932,6 +2955,7 @@ function currentFilterTextVacant(){
   const filterVals = vacantFilterIds.map(id=>document.getElementById(id).value).filter(Boolean);
   const q = document.getElementById('wSearch').value.trim();
   const parts = [...filterVals];
+  if(selOfficesW.size) parts.push('สำนักงาน: '+[...selOfficesW].join(', '));
   if(q) parts.push(`ค้นหา "${q}"`);
   if(wStatusFilter) parts.push(`สถานะ: ${VACANT_STATUS_DEF[wStatusFilter].label}`);
   return parts.length? parts.join(' · ') : 'ไม่มีการกรอง (แสดงข้อมูลทั้งหมด)';
@@ -2947,6 +2971,7 @@ function renderChipsVacant(){
       chips.push(`<span class="chip" style="background:${meta.color};" data-clear="${id}">${meta.label}: ${escapeHtml(val)}<button type="button" aria-label="ลบตัวกรอง">✕</button></span>`);
     }
   });
+  if(selOfficesW.size){ chips.push(`<span class="chip" style="background:${FILTER_META.fOffice.color};" data-clear="selOff">${escapeHtml(ofcSelText(selOfficesW))}<button type="button" aria-label="ลบตัวกรอง">✕</button></span>`); }
   const q = document.getElementById('wSearch').value.trim();
   if(q){
     chips.push(`<span class="chip" style="background:${FILTER_META_W.wSearch.color};" data-clear="wSearch">ค้นหา: “${escapeHtml(q)}”<button type="button" aria-label="ลบตัวกรอง">✕</button></span>`);
@@ -2958,6 +2983,7 @@ function renderChipsVacant(){
   chipBar.querySelectorAll('.chip button').forEach(btn=>{
     btn.addEventListener('click', ()=>{
       const id = btn.parentElement.getAttribute('data-clear');
+      if(id==='selOff'){ selOfficesW.clear(); refreshVacant(); return; }
       if(id==='wStatus'){ wStatusFilter = null; }
       else { document.getElementById(id).value = ''; }
       refreshVacant();
@@ -3007,38 +3033,10 @@ function updateKpiVacant(base){
 }
 
 /* ---------- กราฟ ---------- */
-function initVacantCharts(){
-  const ctx = document.getElementById('chartVacantDonut').getContext('2d');
-  chVacantDonut = new Chart(ctx,{
-    type:'doughnut',
-    data:{labels:[],datasets:[{data:[],backgroundColor:PALETTE}]},
-    options:{
-      responsive:true,maintainAspectRatio:false,cutout:'62%',
-      plugins:{legend:{position:'bottom',labels:{boxWidth:12,font:{family:'Sarabun',size:11}}}}
-    }
-  });
-}
+function initVacantCharts(){ /* ไม่มีกราฟแล้ว — ใช้กล่องสำนักงานแทน */ }
 function updateChartsVacant(rows){
-  const divs = uniqueSorted(rows.map(r=>r.div));
-  const divVals = divs.map(d=> rows.filter(r=>r.div===d).length);
-  chVacantDonut.data.labels = divs;
-  chVacantDonut.data.datasets[0].data = divVals;
-  chVacantDonut.update();
-
-  const offices = uniqueSorted(rows.map(r=>r.office_name));
-  let officeAggW = offices.map(o=>({
-    name: o.replace(/สำนักงาน/g,'').trim() || o,
-    val: rows.filter(r=>r.office_name===o).length
-  })).filter(o=>o.val>0).sort((a,b)=>b.val-a.val);
-  renderRankList('wRankOffice', officeAggW);
-
-  const projMap = {};
-  rows.forEach(r=>{
-    if(!projMap[r.proj_code]) projMap[r.proj_code] = {name:r.proj_name, val:0};
-    projMap[r.proj_code].val++;
-  });
-  let projAggW = Object.values(projMap).filter(p=>p.val>0).sort((a,b)=>b.val-a.val).slice(0,10);
-  renderRankList('wRankProject', projAggW);
+  ofcRenderUnits({box:'wOfficeCards',clr:'wBtnClearOffice',legend:'wOfficeLegend',base:getVacantBase('wOffice'),sel:selOfficesW,
+    parts:[{k:'ready_rent',label:'พร้อมขาย (เช่า)',color:'#FFB020'},{k:'ready_sale',label:'พร้อมขาย (ขาย)',color:'#D99100'},{k:'notready_rent',label:'ไม่พร้อม (เช่า)',color:'#FF5A5F'},{k:'notready_sale',label:'ไม่พร้อม (ขาย)',color:'#C73A3F'}],keyOf:r=>r.status,hi:wStatusFilter,unit:'หน่วย',officeSel:'wOffice',refresh:refreshVacant});
 }
 
 /* ---------- ตารางสรุป (กอง -> สำนักงาน) ---------- */
@@ -3306,12 +3304,13 @@ async function initVacantTab(){
   vacantTabInited = true;
   if(!VACANT_UNITS){ VACANT_UNITS = await buildVacantUnits(); } // ถ้า tab กายภาพฯ เคยสร้างไว้แล้ว ใช้ซ้ำได้เลย
   initVacantCharts();
-  vacantFilterIds.forEach(id=> document.getElementById(id).addEventListener('change', refreshVacant));
+  vacantFilterIds.forEach(id=> document.getElementById(id).addEventListener('change', ()=>{ if(id==='wOffice') selOfficesW.clear(); refreshVacant(); }));
   document.getElementById('wSearch').addEventListener('input', ()=>{
     clearTimeout(window._wSearchDebounce);
     window._wSearchDebounce = setTimeout(refreshVacant, 180);
   });
   document.getElementById('wBtnReset').addEventListener('click', ()=>{
+    selOfficesW.clear();
     vacantFilterIds.forEach(id=> document.getElementById(id).value = '');
     document.getElementById('wSearch').value = '';
     wStatusFilter = null;
@@ -3411,6 +3410,7 @@ function getChangeBase(excludeId){
   return VACANT_CHANGE_UNITS.filter(r=>{
     if(excludeId!=='chDiv' && vals.chDiv && r.div!==vals.chDiv) return false;
     if(excludeId!=='chOffice' && vals.chOffice && r.office_name!==vals.chOffice) return false;
+    if(excludeId!=='chOffice' && selOfficesC.size && !selOfficesC.has(r.office_name)) return false;
     if(excludeId!=='chProjName' && vals.chProjName && r.proj_name!==vals.chProjName) return false;
     if(excludeId!=='chType' && vals.chType && r.proj_type!==vals.chType) return false;
     if(excludeId!=='chBuilding' && vals.chBuilding && r.building_char!==vals.chBuilding) return false;
@@ -3447,6 +3447,7 @@ function currentFilterTextChange(){
   const filterVals = changeFilterIds.map(id=>document.getElementById(id).value).filter(Boolean);
   const q = document.getElementById('chSearch').value.trim();
   const parts = [...filterVals];
+  if(selOfficesC.size) parts.push('สำนักงาน: '+[...selOfficesC].join(', '));
   if(q) parts.push(`ค้นหา "${q}"`);
   if(chGroupFilter) parts.push(`กลุ่ม: ${VACANT_CHANGE_GROUP_DEF[chGroupFilter].label}`);
   return parts.length? parts.join(' · ') : 'ไม่มีการกรอง (แสดงข้อมูลทั้งหมด)';
@@ -3461,6 +3462,7 @@ function renderChipsChange(){
       chips.push(`<span class="chip" style="background:${meta.color};" data-clear="${id}">${meta.label}: ${escapeHtml(val)}<button type="button" aria-label="ลบตัวกรอง">✕</button></span>`);
     }
   });
+  if(selOfficesC.size){ chips.push(`<span class="chip" style="background:${FILTER_META.fOffice.color};" data-clear="selOff">${escapeHtml(ofcSelText(selOfficesC))}<button type="button" aria-label="ลบตัวกรอง">✕</button></span>`); }
   const q = document.getElementById('chSearch').value.trim();
   if(q){
     chips.push(`<span class="chip" style="background:${FILTER_META_CH.chSearch.color};" data-clear="chSearch">ค้นหา: “${escapeHtml(q)}”<button type="button" aria-label="ลบตัวกรอง">✕</button></span>`);
@@ -3472,6 +3474,7 @@ function renderChipsChange(){
   chipBar.querySelectorAll('.chip button').forEach(btn=>{
     btn.addEventListener('click', ()=>{
       const id = btn.parentElement.getAttribute('data-clear');
+      if(id==='selOff'){ selOfficesC.clear(); refreshChange(); return; }
       if(id==='chGroup'){ chGroupFilter = null; }
       else { document.getElementById(id).value = ''; }
       refreshChange();
@@ -3521,38 +3524,10 @@ function updateKpiChange(base){
 }
 
 /* ---------- กราฟ ---------- */
-function initChangeCharts(){
-  const ctx = document.getElementById('chartChangeDonut').getContext('2d');
-  chDonut = new Chart(ctx,{
-    type:'doughnut',
-    data:{labels:[],datasets:[{data:[],backgroundColor:PALETTE}]},
-    options:{
-      responsive:true,maintainAspectRatio:false,cutout:'62%',
-      plugins:{legend:{position:'bottom',labels:{boxWidth:12,font:{family:'Sarabun',size:11}}}}
-    }
-  });
-}
+function initChangeCharts(){ /* ไม่มีกราฟแล้ว — ใช้กล่องสำนักงานแทน */ }
 function updateChartsChange(rows){
-  const divs = uniqueSorted(rows.map(r=>r.div));
-  const divVals = divs.map(d=> rows.filter(r=>r.div===d).length);
-  chDonut.data.labels = divs;
-  chDonut.data.datasets[0].data = divVals;
-  chDonut.update();
-
-  const offices = uniqueSorted(rows.map(r=>r.office_name));
-  let officeAggCh = offices.map(o=>({
-    name: o.replace(/สำนักงาน/g,'').trim() || o,
-    val: rows.filter(r=>r.office_name===o).length
-  })).filter(o=>o.val>0).sort((a,b)=>b.val-a.val);
-  renderRankList('chRankOffice', officeAggCh);
-
-  const projMap = {};
-  rows.forEach(r=>{
-    if(!projMap[r.proj_code]) projMap[r.proj_code] = {name:r.proj_name, val:0};
-    projMap[r.proj_code].val++;
-  });
-  let projAggCh = Object.values(projMap).filter(p=>p.val>0).sort((a,b)=>b.val-a.val).slice(0,10);
-  renderRankList('chRankProject', projAggCh);
+  ofcRenderUnits({box:'chOfficeCards',clr:'chBtnClearOffice',legend:'chOfficeLegend',base:getChangeBase('chOffice'),sel:selOfficesC,
+    parts:VACANT_CHANGE_GROUP_ORDER.map(g=>({k:g, label:({still_same:'ยังว่างเหมือนเดิม',still_changed:'เปลี่ยนสถานะย่อย',moved_active:'เป็น Active แล้ว',not_found:'หาไม่เจอ',newly_vacant:'ว่างใหม่'})[g], color:OFC_HEX[VACANT_CHANGE_GROUP_DEF[g].color]})),keyOf:r=>r.group,hi:chGroupFilter,unit:'หน่วย',officeSel:'chOffice',refresh:refreshChange});
 }
 
 /* ---------- ตารางสรุป (กอง -> โครงการ) ---------- */
@@ -3824,12 +3799,13 @@ async function initVacantChangeTab(){
   vacantChangeTabInited = true;
   VACANT_CHANGE_UNITS = await buildVacantChangeUnits();
   initChangeCharts();
-  changeFilterIds.forEach(id=> document.getElementById(id).addEventListener('change', refreshChange));
+  changeFilterIds.forEach(id=> document.getElementById(id).addEventListener('change', ()=>{ if(id==='chOffice') selOfficesC.clear(); refreshChange(); }));
   document.getElementById('chSearch').addEventListener('input', ()=>{
     clearTimeout(window._chSearchDebounce);
     window._chSearchDebounce = setTimeout(refreshChange, 180);
   });
   document.getElementById('chBtnReset').addEventListener('click', ()=>{
+    selOfficesC.clear();
     changeFilterIds.forEach(id=> document.getElementById(id).value = '');
     document.getElementById('chSearch').value = '';
     chGroupFilter = null;
@@ -4742,7 +4718,9 @@ const CHAT_SUGGEST=[
   'ลูกหนี้ยังไม่ออกจากอาคาร อยู่ขั้นตอนไหนบ้าง',
   'โครงการที่ว่างมากแต่ Active น้อย',
   'หน่วยว่างเดิมเปลี่ยนเป็น Active กี่หน่วย',
-  'ว่างพร้อมขายที่สำรวจแล้วต้องซ่อมกี่หน่วย'
+  'ว่างพร้อมขายที่สำรวจแล้วต้องซ่อมกี่หน่วย',
+  'การมอบโอนสาธารณูปโภค แยกตามสถานะ มีกี่โครงการ',
+  'โครงการที่นิติฯบริหาร แยกตามกอง'
 ];
 let chatHist=[],chatBusy=false,chatPw='';
 try{chatPw=localStorage.getItem('projChatPw')||'';}catch(e){}
@@ -4768,6 +4746,7 @@ function _stage(t){
   if(/ย้าย|กันไว้|ห้องตัวอย่าง|สำนักงานขาย/.test(t))return 'กันไว้/ย้ายเอื้ออาทร/ห้องตัวอย่าง';
   return 'อื่นๆ (มีข้อความ)';
 }
+const _t=v=>(v==null?'':String(v).replace(/\s+/g,' ').trim());
 const _blank=s=>(s===''||s==null)?'(ไม่มีข้อมูล)':String(s);
 function _ready(){
   if(_D)return Promise.resolve(_D);
@@ -4777,7 +4756,7 @@ function _ready(){
     if(typeof VACANT_CHANGE_RAW==='undefined'||!VACANT_CHANGE_RAW)throw new Error('ข้อมูลในหน้ายังโหลดไม่เสร็จ');
     const common=r=>({div:r.div,office:r.office_name,project:r.proj_name,proj_type:r.proj_type,building_char:r.building_char});
     const projIdx={};RAW_DATA.forEach(r=>projIdx[r.proj_code]=r);
-    const full=RAW_DATA.map(r=>Object.assign(common(r),{income_model:r.income_model,proj_group:r.proj_group,raw:r}));
+    const full=RAW_DATA.map(r=>Object.assign(common(r),{income_model:_t(r.income_model),proj_group:_t(r.proj_group),proj_code:_t(r.proj_code),building_form:_t(r.building_form),zone:_t(r.zone),province:_t(r.province),income_level:_t(r.income_level),community_care:_t(r.community_care),utility_transfer:_t(r.utility_transfer),raw:r}));
     const act=buildActiveUnits().map(u=>{const pr=projIdx[u.proj_code]||{};
       return Object.assign(common({div:u.div,office_name:u.office_name,proj_name:u.proj_name,proj_type:u.proj_type,building_char:u.building_char}),
         {income_model:u.income_model,proj_group:pr.proj_group,status:ACTIVE_STATUS_DEF[u.status].label,cust_status:_blank(u.ref_status),pay_fr:u.pay_fr_display||'(ไม่ใช่ เช่าซื้อรอโอน)',source:ACTIVE_SOURCE_LABEL[u.source]||u.source});});
@@ -4807,7 +4786,7 @@ function _ready(){
 /* ---------- มิติ (ใช้ทั้งจัดกลุ่มและกรอง) ---------- */
 const _COM={div:'กอง',office:'สำนักงาน',project:'โครงการ',proj_type:'ประเภทโครงการ',building_char:'ลักษณะอาคาร',income_model:'รูปแบบหารายได้',proj_group:'กลุ่มโครงการ'};
 const _DIMS={
-  full:Object.assign({},_COM),
+  full:Object.assign({},_COM,{proj_code:'รหัสโครงการ',zone:'โซนพื้นที่',province:'จังหวัด',income_level:'ระดับรายได้',building_form:'รูปแบบอาคาร',community_care:'การดูแลชุมชน',utility_transfer:'มอบโอนสาธารณูปโภค'}),
   active:Object.assign({status:'สถานะ Active',cust_status:'สถานะลูกค้า (CUST_STATUS)',pay_fr:'PAY_FR (เฉพาะเช่าซื้อรอโอน)',source:'ชีตต้นทาง'},_COM),
   vacant:Object.assign({status:'สถานะหน่วยว่าง',remark:'หมายเหตุ (STOCK_RMK)',redate:'การซื้อคืน',aging:'อายุหลังซื้อคืน',ref_stage:'ขั้นตอนจากช่อง อ้างถึง',contract_status:'CONTRACT_STATUS'},_COM),
   change:Object.assign({group:'กลุ่มการเปลี่ยนแปลง',old_status:'สถานะเดิม',new_status:'สถานะใหม่'},_COM),
@@ -4864,29 +4843,73 @@ async function _countUnits(a){
 /* ---------- เครื่องมือ: project_summary (ระดับโครงการ = tab ภาพรวม) ---------- */
 const _PM={units_total:'หน่วยเต็ม',active_total:'หน่วย Active',vacant_total:'หน่วยว่างทั้งหมด',vacant_ready_total:'ว่างพร้อมขาย',vacant_notready_total:'ว่างไม่พร้อมขาย',
   units_rent:'(1) เช่า',units_lease_whole:'(2) เช่าเหมา',units_hire_purchase:'(3) เช่าซื้อ',units_pending_sale:'(4) จะซื้อจะขาย',units_guarantee:'(5) ติดค้ำประกันฯ',units_pending_transfer:'(6) รอโอน',
-  vacant_ready_rent:'ว่างพร้อมขาย(เพื่อเช่า)',vacant_ready_sale:'ว่างพร้อมขาย(เพื่อขาย)',vacant_notready_rent:'ว่างไม่พร้อมขาย(เพื่อเช่า)',vacant_notready_sale:'ว่างไม่พร้อมขาย(เพื่อขาย)'};
-const _PM_SUM=['units_total','active_total','vacant_total','vacant_ready_total','vacant_notready_total','units_rent','units_lease_whole','units_hire_purchase','units_pending_sale','units_guarantee','units_pending_transfer'];
+  vacant_ready_rent:'ว่างพร้อมขาย(เพื่อเช่า)',vacant_ready_sale:'ว่างพร้อมขาย(เพื่อขาย)',vacant_notready_rent:'ว่างไม่พร้อมขาย(เพื่อเช่า)',vacant_notready_sale:'ว่างไม่พร้อมขาย(เพื่อขาย)',
+  units_transferred:'โอนแล้ว',staff_house:'บ้านพัก/สนง./บ้านตัวอย่าง',building_count:'จำนวนอาคาร',juristic_count:'จำนวนนิติบุคคล'};
+const _PM_SUM=['units_total','units_transferred','active_total','units_rent','units_lease_whole','units_hire_purchase','units_pending_sale','units_guarantee','units_pending_transfer','staff_house','vacant_total','vacant_ready_total','vacant_notready_total','vacant_ready_rent','vacant_notready_rent','vacant_ready_sale','vacant_notready_sale','building_count','juristic_count'];
+const _PM_CORE=['units_total','units_transferred','active_total','vacant_total','vacant_ready_total','vacant_notready_total'];
+const _PM_PCT={pct_transferred:'%โอนแล้ว',pct_active:'Active % ของหน่วยเต็ม',pct_vacant:'ว่าง % ของหน่วยเต็ม'};
+function _psPick(o,keys){const r={name:o.name,n_projects:o.n_projects};keys.forEach(k=>{if(o[k]!==undefined)r[k]=o[k];});return r;}
 function _psRow(name,rs){
   const o={name,n_projects:rs.length};_PM_SUM.forEach(k=>o[k]=rs.reduce((s,r)=>s+(+r.raw[k]||0),0));
-  o.pct_active=_pc(o.active_total,o.units_total);o.pct_vacant=_pc(o.vacant_total,o.units_total);return o;
+  o.pct_transferred=_pc(o.units_transferred,o.units_total);o.pct_active=_pc(o.active_total,o.units_total);o.pct_vacant=_pc(o.vacant_total,o.units_total);return o;
 }
 async function _projectSummary(a){
   const D=await _ready(),{rows,applied}=_applyF('full',D.full,a.filters);
   const gb=a.group_by||'';if(gb&&!_DIMS.full[gb])throw new Error('group_by '+gb+' ไม่ถูกต้อง (ใช้ได้: '+Object.keys(_DIMS.full).join(', ')+')');
   const res={level:'ระดับโครงการ (185 โครงการ)',data_date:(document.getElementById('lastUpdated')||{}).textContent||'',filters_applied:applied,condition_text:_condText('full',applied),
-    note:'หน่วยเต็ม = จำนวนหน่วยทั้งหมดของโครงการ; pct_active = Active ÷ หน่วยเต็ม; ยอดโครงการ I64001 และ I64002 ต่ำกว่า Excel เพราะตัดแถวซ้ำจากต้นทาง',total:_psRow('รวม',rows)};
+    note:'หน่วยเต็ม = จำนวนหน่วยทั้งหมดของโครงการ; pct_transferred = โอนแล้ว ÷ หน่วยเต็ม; pct_active = Active ÷ หน่วยเต็ม; ยอดโครงการ I64001 และ I64002 ต่ำกว่า Excel เพราะตัดแถวซ้ำจากต้นทาง',total:_psRow('รวม',rows)};
   if(gb){
     const g={};rows.forEach(r=>{const k=_blank(r[gb]);(g[k]=g[k]||[]).push(r);});
     let list=Object.keys(g).map(k=>_psRow(k,g[k]));
     const h=a.having||{};
     list=list.filter(o=>(h.min_units_total==null||o.units_total>=h.min_units_total)&&(h.min_vacant_total==null||o.vacant_total>=h.min_vacant_total)&&
-      (h.max_pct_active==null||o.pct_active<=h.max_pct_active)&&(h.min_pct_vacant==null||o.pct_vacant>=h.min_pct_vacant)&&(h.min_active_total==null||o.active_total>=h.min_active_total));
-    const sk=_PM[a.sort_by]||['pct_active','pct_vacant'].includes(a.sort_by)?a.sort_by:'units_total';
+      (h.max_pct_active==null||o.pct_active<=h.max_pct_active)&&(h.min_pct_vacant==null||o.pct_vacant>=h.min_pct_vacant)&&(h.min_active_total==null||o.active_total>=h.min_active_total)&&(h.max_pct_transferred==null||o.pct_transferred<=h.max_pct_transferred));
+    const sk=(_PM[a.sort_by]||_PM_PCT[a.sort_by])?a.sort_by:'units_total';
     const dir=a.order==='asc'?1:-1;list.sort((x,y)=>dir*(x[sk]-y[sk]));
     res.groups_total=list.length;const lim=a._exp?(a.limit?Math.max(1,Math.min(+a.limit,5000)):5000):Math.max(1,Math.min(+a.limit||25,50));
-    res.groups=list.slice(0,lim);if(list.length>lim)res.groups_hidden=list.length-lim;res.sorted_by=sk+(dir<0?' (มากไปน้อย)':' (น้อยไปมาก)');
+    res.groups=list.slice(0,lim);if(list.length>lim)res.groups_hidden=list.length-lim;
+    if(!a._exp){
+      const mk=Array.isArray(a.metrics)&&a.metrics.length?a.metrics.filter(k=>_PM[k]||_PM_PCT[k]):null;
+      if(mk){res.groups=res.groups.map(o=>_psPick(o,mk));res.total=_psPick(res.total,mk);}
+      else if(JSON.stringify(res.groups).length>9500){const ck=_PM_CORE.concat(['pct_transferred','pct_active','pct_vacant']);res.groups=res.groups.map(o=>_psPick(o,ck));res.total=_psPick(res.total,ck);res.columns_note='กลุ่มมาก จึงแสดงเฉพาะคอลัมน์หลัก (หน่วยเต็ม โอนแล้ว Active ว่าง) ถ้าต้องการคอลัมน์อื่น ให้ระบุ metrics หรือกรองให้แคบลง';}
+    }
+    res.sorted_by=sk+(dir<0?' (มากไปน้อย)':' (น้อยไปมาก)');
     if(a.having)res.having=a.having;
   }
+  return res;
+}
+
+
+/* ---------- เครื่องมือ: project_list (รายโครงการ = ตารางรายละเอียดโครงการ แท็บภาพรวม) ---------- */
+const _PL={proj_code:['รหัสโครงการ','s'],proj_name:['ชื่อโครงการ','s'],div:['กอง','s'],office_name:['สำนักงาน','s'],proj_type:['ประเภทโครงการ','s'],income_model:['รูปแบบการหารายได้','s'],building_char:['ลักษณะอาคาร','s'],building_form:['รูปแบบอาคาร','s'],
+  address:['ที่อยู่','s'],zone:['โซนพื้นที่','s'],province:['จังหวัด','s'],income_level:['ระดับรายได้','s'],proj_group:['กลุ่มโครงการ','s'],community_care:['การดูแลชุมชน','s'],utility_transfer:['มอบโอนสาธารณูปโภค','s'],
+  building_count:['จำนวนอาคาร','n'],juristic_count:['จำนวนนิติบุคคล','n'],units_total:['หน่วยเต็ม','n'],units_transferred:['โอนแล้ว','n'],units_rent:['เช่า','n'],units_lease_whole:['เช่าเหมา','n'],units_hire_purchase:['เช่าซื้อ','n'],
+  units_pending_sale:['จะซื้อจะขาย','n'],units_guarantee:['ติดค้ำประกันฯ','n'],units_pending_transfer:['รอโอน','n'],staff_house:['บ้านพัก/สนง./บ้านตัวอย่าง','n'],
+  vacant_ready_rent:['ว่างพร้อมขาย(เช่า)','n'],vacant_notready_rent:['ว่างไม่พร้อมขาย(เช่า)','n'],vacant_ready_sale:['ว่างพร้อมขาย(ขาย)','n'],vacant_notready_sale:['ว่างไม่พร้อมขาย(ขาย)','n'],
+  active_total:['หน่วย Active','n'],vacant_total:['หน่วยว่างทั้งหมด','n'],vacant_ready_total:['ว่างพร้อมขาย','n'],vacant_notready_total:['ว่างไม่พร้อมขาย','n'],pct_transferred:['%โอนแล้ว','p'],pct_active:['Active %','p'],pct_vacant:['ว่าง %','p']};
+const _PL_DEF=['proj_name','office_name','community_care','utility_transfer','units_total','active_total','vacant_total'];
+function _plGet(r,k){
+  if(k==='proj_name')return _t(r.project);if(k==='office_name')return _t(r.office);if(k==='address')return _t(r.raw.address);
+  if(k==='pct_transferred')return _pc(+r.raw.units_transferred||0,+r.raw.units_total||0);
+  if(k==='pct_active')return _pc(+r.raw.active_total||0,+r.raw.units_total||0);
+  if(k==='pct_vacant')return _pc(+r.raw.vacant_total||0,+r.raw.units_total||0);
+  if(_PL[k][1]==='n')return +r.raw[k]||0;
+  return _t(r[k]!==undefined?r[k]:r.raw[k]);
+}
+async function _projectList(a){
+  const D=await _ready(),{rows,applied}=_applyF('full',D.full,a.filters);
+  let fields=(Array.isArray(a.fields)&&a.fields.length?a.fields:_PL_DEF).filter(k=>_PL[k]);if(!fields.length)fields=_PL_DEF.slice();
+  const sk=_PL[a.sort_by]?a.sort_by:'units_total',dir=a.order==='asc'?1:-1,txt=_PL[sk][1]==='s';
+  const list=rows.map(r=>({r,v:_plGet(r,sk)}));
+  list.sort((x,y)=>dir*(txt?String(x.v).localeCompare(String(y.v),'th'):(x.v-y.v)));
+  const lim=a._exp?(a.limit?Math.max(1,Math.min(+a.limit,5000)):5000):Math.max(1,Math.min(+a.limit||20,40));
+  const shown=list.slice(0,lim).map(o=>{const x={};fields.forEach(k=>{x[k]=_plGet(o.r,k);});return x;});
+  const sums={};fields.forEach(k=>{if(_PL[k][1]==='n')sums[k]=rows.reduce((t,r)=>t+_plGet(r,k),0);});
+  const res={level:'รายโครงการ (ตารางรายละเอียดโครงการ แท็บภาพรวม)',data_date:(document.getElementById('lastUpdated')||{}).textContent||'',filters_applied:applied,condition_text:_condText('full',applied),
+    projects_total:rows.length,sums_all_matching:sums,fields:fields.map(k=>k+' = '+_PL[k][0]),sorted_by:sk+(dir<0?' (มากไปน้อย)':' (น้อยไปมาก)'),projects:shown};
+  if(!a._exp){while(JSON.stringify(res).length>11000&&res.projects.length>3)res.projects=res.projects.slice(0,Math.floor(res.projects.length*0.8));}
+  if(rows.length>res.projects.length)res.projects_hidden=rows.length-res.projects.length;
+  res._fields=fields;
   return res;
 }
 
@@ -4900,12 +4923,12 @@ async function _info(){
     datasets:{full:{label:_DS_LABEL.full,rows:D.full.length,dims:Object.keys(_DIMS.full)},active:{label:_DS_LABEL.active,units:D.active.length,dims:Object.keys(_DIMS.active)},
       vacant:{label:_DS_LABEL.vacant,units:D.vacant.length,dims:Object.keys(_DIMS.vacant)},change:{label:_DS_LABEL.change,units:D.change.length,dims:Object.keys(_DIMS.change)},
       survey:{label:_DS_LABEL.survey,units:D.survey.length,dims:Object.keys(_DIMS.survey)}},
-    totals:{units_total:D.full.reduce((s,r)=>s+r.raw.units_total,0),active:D.active.length,vacant:D.vacant.length},
-    values:{div:vals('full','div'),office:Object.keys(vals('full','office')),proj_type:vals('full','proj_type'),income_model:vals('full','income_model'),building_char:vals('full','building_char'),proj_group:vals('full','proj_group'),
+    totals:{units_total:D.full.reduce((s,r)=>s+r.raw.units_total,0),units_transferred:D.full.reduce((s,r)=>s+(+r.raw.units_transferred||0),0),active:D.active.length,vacant:D.vacant.length},
+    values:{div:vals('full','div'),office:Object.keys(vals('full','office')),proj_type:vals('full','proj_type'),income_model:vals('full','income_model'),building_char:vals('full','building_char'),proj_group:vals('full','proj_group'),community_care:vals('full','community_care'),utility_transfer:vals('full','utility_transfer'),province:vals('full','province'),zone:vals('full','zone'),income_level:vals('full','income_level'),building_form:vals('full','building_form'),
       active_status:vals('active','status'),cust_status:vals('active','cust_status'),vacant_status:vals('vacant','status'),vacant_remark:vals('vacant','remark'),redate:vals('vacant','redate'),aging:vals('vacant','aging'),ref_stage:vals('vacant','ref_stage'),
       change_group:vals('change','group'),survey_room_condition:vals('survey','room_condition'),survey_occupancy:vals('survey','occupancy'),survey_surveyed:vals('survey','surveyed')},
     glossary:{
-      tab_overview:'ภาพรวม = ของที่มีทั้งหมดตามชีต สรุปหน่วยเต็ม (ระดับโครงการ)',
+      tab_overview:'ภาพรวม = ของที่มีทั้งหมดตามชีต สรุปหน่วยเต็ม (ระดับโครงการ) มีตารางสรุปรายสำนักงาน (โครงการ/หน่วยเต็ม/โอนแล้ว/Active/ว่างพร้อมขาย/ว่างไม่พร้อมขาย/%โอนแล้ว) และตารางรายละเอียดโครงการ 33 คอลัมน์ (project_list)',
       tab_active:'Active = หน่วยที่สร้างรายได้แล้ว/อยู่ในกระบวนการ: เช่า, เช่าเหมา, เช่าซื้อ, จะซื้อจะขาย, ติดค้ำประกันฯ, รอโอน',
       tab_vacant:'หน่วยว่าง = ยังไม่สร้างรายได้ ต้องหาทางขาย/ให้เช่าเพื่อเข้า Active; 4 สถานะ: ว่างพร้อม/ไม่พร้อมขาย × เพื่อเช่า/เพื่อขาย',
       tab_change:'การเปลี่ยนแปลง = เทียบหน่วยว่างรอบก่อน (ชีต หน่วยว่างเดิม) กับรอบนี้ด้วย MAT 5 กลุ่ม: ยังว่างเหมือนเดิม, เปลี่ยนสถานะย่อย, เปลี่ยนเป็น Active, หาไม่เจอ, ว่างใหม่',
@@ -4922,22 +4945,32 @@ const _bn=_n=>(_n===null||_n===undefined)?'':_n;
 const _SBL={n:'จำนวนหน่วย',name:'ชื่อ'};
 async function _expTable(a){
   const A=Object.assign({},a,{_exp:true});
+  if(a.kind==='project_list'){
+    const res=await _projectList(A),F=res._fields,P=res.projects;
+    const head=F.map(k=>_PL[k][0]),mkr=o=>F.map(k=>_bn(o[k]));
+    const sum=F.map((k,i)=>{if(i===0)return 'รวม '+P.length+' โครงการที่แสดง (= ผลรวมของแถวด้านล่าง)';return _PL[k][1]==='n'?P.reduce((t,o)=>t+(+o[k]||0),0):'';});
+    const body=[sum];
+    const partial=P.length<res.projects_total;
+    if(partial)body.push(F.map((k,i)=>{if(i===0)return 'รวมทั้งหมด ('+res.projects_total+' โครงการที่ตรงเงื่อนไข)';return _PL[k][1]==='n'?(res.sums_all_matching[k]||0):'';}));
+    P.forEach(o=>body.push(mkr(o)));
+    return {head,body,title:'รายโครงการ'+(partial?' ('+P.length+' อันดับแรก จากทั้งหมด '+res.projects_total+' โครงการ)':' (ทั้งหมด '+res.projects_total+' โครงการ)'),cond:res.condition_text+' | เรียงตาม '+res.sorted_by,date:res.data_date};
+  }
   if(a.kind==='project_summary'){
     const res=await _projectSummary(A),gl=_COM[a.group_by]||'กลุ่ม';
-    const cols=['units_total','active_total','vacant_total','vacant_ready_total','vacant_notready_total'];
-    const head=[gl,'จำนวนโครงการ','หน่วยเต็ม','หน่วย Active','หน่วยว่างทั้งหมด','ว่างพร้อมขาย','ว่างไม่พร้อมขาย','Active % ของหน่วยเต็ม','ว่าง % ของหน่วยเต็ม'];
-    const mk=o=>[o.name,o.n_projects].concat(cols.map(k=>_bn(o[k]))).concat([_bn(o.pct_active),_bn(o.pct_vacant)]);
+    const cols=_PM_SUM.slice(),pk=Object.keys(_PM_PCT);
+    const head=[gl,'จำนวนโครงการ'].concat(cols.map(k=>_PM[k]||k)).concat(pk.map(k=>_PM_PCT[k]));
+    const mk=o=>[o.name,o.n_projects].concat(cols.map(k=>_bn(o[k]))).concat(pk.map(k=>_bn(o[k])));
     const G=res.groups||[],T=res.groups_total,body=[];let suffix='';
     if(!a.group_by){body.push(mk(res.total));}
     else{
       const partial=G.length<T;
       const ss=_psRow('x',[]);
       const sum={n_projects:0};cols.forEach(k=>sum[k]=0);G.forEach(o=>{sum.n_projects+=o.n_projects;cols.forEach(k=>sum[k]+=o[k]);});
-      sum.pct_active=_pc(sum.active_total,sum.units_total);sum.pct_vacant=_pc(sum.vacant_total,sum.units_total);
+      sum.pct_transferred=_pc(sum.units_transferred,sum.units_total);sum.pct_active=_pc(sum.active_total,sum.units_total);sum.pct_vacant=_pc(sum.vacant_total,sum.units_total);
       if(partial){
         sum.name='รวม '+G.length+' '+gl+'ที่แสดง (= ผลรวมของแถวด้านล่าง)';body.push(mk(sum));
         const t=Object.assign({},res.total);t.name='รวมทั้งหมด ('+T+' '+gl+')';body.push(mk(t));
-        body.push(['สัดส่วนที่แสดง ÷ ทั้งหมด (%)',_pc(sum.n_projects,res.total.n_projects)].concat(cols.map(k=>_pc(sum[k],res.total[k]))).concat(['','']));
+        body.push(['สัดส่วนที่แสดง ÷ ทั้งหมด (%)',_pc(sum.n_projects,res.total.n_projects)].concat(cols.map(k=>_pc(sum[k],res.total[k]))).concat(pk.map(()=>'')));
         suffix=' ('+G.length+' อันดับแรก จากทั้งหมด '+T+' '+gl+(res.having?' ที่ตรงเงื่อนไข':'')+')';
       }else{sum.name='รวม (= ผลรวมของแถวด้านล่าง)';body.push(mk(sum));suffix=' (ทั้งหมด '+T+' '+gl+(res.having?' ที่ตรงเงื่อนไข':'')+')';}
       G.forEach(o=>body.push(mk(o)));
@@ -4996,6 +5029,7 @@ const chatTools={
   data_info:()=>_info(),
   count_units:a=>_countUnits(a),
   project_summary:a=>_projectSummary(a),
+  project_list:async a=>{const r=await _projectList(a);delete r._fields;return r;},
   export_table:async a=>{
     const t=await _expTable(a);if(!t.body.length)return {error:'ไม่มีข้อมูลให้ส่งออก'};
     const id='x'+(++_expSeq);chatExps[id]=t;chatPendingExp.push(id);
@@ -5104,6 +5138,7 @@ function chatBig(){const p=document.getElementById('chatPanel');p.classList.togg
   inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();chatSend(inp.value);}});
   if(window.visualViewport){window.visualViewport.addEventListener('resize',chatLayout);window.visualViewport.addEventListener('scroll',chatLayout);}
 })();
+
 </script>
 </body>
 </html>
