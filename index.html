@@ -670,6 +670,11 @@
 #chatIn{flex:1;resize:none;height:44px;padding:9px 11px;border:1px solid var(--bdr);border-radius:10px;font:16px Sarabun,sans-serif;color:var(--t1);}
 #chatSend{border:0;border-radius:10px;background:var(--pur);color:#fff;padding:0 18px;font:700 15px Sarabun,sans-serif;cursor:pointer;}
 #chatSend:disabled,#chatIn:disabled{opacity:.55;cursor:default;}
+.csay{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;}
+.csay-b{border:1px solid var(--pur);background:var(--purL);color:var(--pur);border-radius:999px;padding:7px 14px;font:700 13px Sarabun,sans-serif;cursor:pointer;touch-action:manipulation;}
+.csay-b.on{background:var(--pur);color:#fff;}
+.csay select{max-width:150px;border:1px solid var(--bdr);border-radius:8px;padding:6px;font:13px Sarabun,sans-serif;background:var(--sur);color:var(--t1);}
+.csay-n{font-size:12px;color:var(--t4);flex:1 0 100%;}
 
 </style>
 </head>
@@ -5207,6 +5212,98 @@ function chatAdd(role,html,cls){
   const box=document.getElementById('chatMsgs'),d=document.createElement('div');
   d.className='cm '+role+(cls?' '+cls:'');d.innerHTML=html;box.appendChild(d);box.scrollTop=box.scrollHeight;return d;
 }
+/* ---------- อ่านคำตอบออกเสียง (ใช้เสียงในเครื่อง ไม่ส่งข้อมูลไปที่ไหน) ---------- */
+const TTS_OK=('speechSynthesis' in window)&&('SpeechSynthesisUtterance' in window);
+let ttsBtn=null,ttsTok=0,ttsKeep=null;
+function ttsVoices(){try{return speechSynthesis.getVoices().filter(v=>/^th/i.test(v.lang||''));}catch(e){return [];}}
+/* ตารางคำอ่าน: เพิ่มคำใหม่ได้ทีละบรรทัด [รูปแบบที่หา, คำที่ให้อ่าน] (มีผลเฉพาะเสียง ไม่เปลี่ยนข้อความบนจอ) */
+const TTS_ABBR=[
+  [/CT_?NotSend/gi,'ซีที น๊อต เซน'],
+  [/(^|[^ก-๙])กด\.\s*1/g,'$1กอดอ หนึ่ง'],[/(^|[^ก-๙])กด\.\s*2/g,'$1กอดอ สอง'],
+  [/สช\.ชน\./g,'สอชอ ชอนอ '],[/คบส\./g,'คอบอสอ '],[/คบส(?![ก-๙.])/g,'คอบอสอ'],
+  [/กทม\./g,'กรุงเทพ '],[/กคช\./g,'กอคอชอ '],[/รร\./g,'โรงเรียน'],[/ฯ/g,''],
+  [/(\d)\s*-\s*(\d)\s*งวด/g,'$1 ถึง $2 งวด'],[/(\d)\s*%/g,'$1 เปอร์เซ็นต์'],
+  [/สนง\./g,'สำนักงาน'],[/\bMAT\b/g,'แมท'],[/\bKPI\b/g,'เควพีไอ'],[/\bURL\b/g,'ยูอาร์แอล'],[/\bPDF\b/g,'พีดีเอฟ'],[/\bXLSX\b/g,'เอ็กเซล'],
+  [/\((?:[^()]*\d[^()]*){0,1}\)/g,m=>m.length>14?'':m],
+  [/\s*\(T\)/g,''],[/(\d)T(?![A-Za-z])/g,'$1'],[/\s+T(?=\s|$)/g,''],
+  [/(^|[^ก-๙])ตบ\.\s*1/g,'$1ตอบอ หนึ่ง'],[/(^|[^ก-๙])ตบ\.\s*2/g,'$1ตอบอ สอง'],[/(^|[^ก-๙])ตบ\./g,'$1ตอบอ'],
+  [/(^|[^ก-๙])มบ\./g,'$1มอบอ'],[/สคจ\./g,'สอคอจอ '],[/สคล\./g,'สอคอรอ '],
+  [/(^|[^ก-๙])ชบ\./g,'$1ชอบอ'],[/(^|[^ก-๙])จป\./g,'$1จอปอ'],[/(^|[^ก-๙])สช\./g,'$1สอชอ'],
+  [/(^|[^ก-๙])กม\./g,'$1กิโลเมตร '],[/(^|[^ก-๙])จ\.(?=[ก-๙])/g,'$1จังหวัด'],
+  [/\bSLA\b/gi,'เอสแอลเอ'],
+  [/(^|[^ก-๙])ณ(?![ก-๙])/g,'$1นะ'],
+  [/CUSTCARE/gi,' คัสแค '],[/\bAF\b/gi,'เอเอฟ'],
+  [/([ก-๙])(\d)/g,'$1 $2']
+];
+function ttsAbbr(s){TTS_ABBR.forEach(([a,b])=>{s=s.replace(a,b);});return s;}
+function ttsClean(t){
+  return String(t).split('\n').map(l=>{
+    l=l.trim();if(!l||/^\|?[\s:|-]+\|?$/.test(l))return '';
+    if(l.indexOf('|')>=0)l=l.split('|').map(s=>s.trim()).filter(Boolean).join(' ');
+    return l.replace(/^#+\s*/,'').replace(/^[-*•]\s+/,'');
+  }).filter(Boolean).join('\n')
+   .replace(/\*\*/g,'').replace(/[`_~]/g,'')
+   .replace(/\p{Extended_Pictographic}/gu,'').replace(/[\u200d\ufe0f]/g,'')
+   .replace(/(\d),(?=\d{3})/g,'$1');
+}
+function ttsClean2(t){return ttsAbbr(ttsClean(t));}
+function ttsChunks(t){
+  const out=[];
+  t.split('\n').forEach(line=>{
+    const parts=line.replace(/([.!?])\s+/g,'$1\n').split(/\n|\s{2,}/);let buf='';
+    parts.forEach(p=>{
+      if((buf+' '+p).length>110&&buf){out.push(buf);buf=p;}else buf=buf?buf+' '+p:p;
+      while(buf.length>150){let k=buf.lastIndexOf(' ',140);if(k<40)k=140;out.push(buf.slice(0,k));buf=buf.slice(k).trim();}
+    });
+    if(buf)out.push(buf);
+  });
+  return out.filter(s=>s.trim());
+}
+const TTS_P={'ปกติ':1,'สูง':1.25,'สูงมาก':1.5};
+function ttsPitch(){let k='สูง';try{k=localStorage.getItem('projPitch')||'สูง';}catch(e){}return TTS_P[k]||1.25;}
+function ttsPrime(){try{speechSynthesis.getVoices();speechSynthesis.addEventListener('voiceschanged',()=>{try{speechSynthesis.getVoices();}catch(e){}});}catch(e){}}
+if(TTS_OK)ttsPrime();
+/* iPhone: สวิตช์เสียง/โหมดเงียบมักปิดเสียงพูดของเว็บ การเล่นเสียงเงียบผ่าน <audio> ก่อนช่วยให้ระบบเปลี่ยนเป็นโหมดเล่นเสียง */
+let ttsUnlocked=false;
+function ttsUnlock(){if(ttsUnlocked)return;ttsUnlocked=true;try{const a=new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=');a.volume=0.01;const p=a.play();if(p&&p.catch)p.catch(()=>{});}catch(e){}}
+function ttsStop(){
+  ttsTok++;try{if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();}catch(e){}
+  if(ttsBtn){ttsBtn.classList.remove('on');ttsBtn.textContent='🔊 ฟัง';ttsBtn=null;}
+}
+function ttsSpeak(btn,text,sel,note){
+  if(ttsBtn===btn){ttsStop();return;}
+  ttsStop();ttsUnlock();
+  const vs=ttsVoices();
+  if(!vs.length&&note){let all=[];try{all=speechSynthesis.getVoices();}catch(e){}note.textContent='ยังไม่พบเสียงภาษาไทยในเบราว์เซอร์ (พบเสียงทั้งหมด '+all.length+' เสียง'+(all.length?': '+[...new Set(all.map(v=>v.lang))].slice(0,8).join(', '):'')+') ถ้าไม่มีเสียงออก ให้ตรวจสวิตช์เสียงข้างเครื่องไม่ให้เป็นโหมดเงียบ และลองปิดแท็บเปิดใหม่หลังโหลดเสียงไทย';}
+  else if(note)note.textContent='';
+  const chunks=ttsChunks(ttsClean2(text));if(!chunks.length)return;
+  const my=++ttsTok;ttsBtn=btn;btn.classList.add('on');btn.textContent='⏹ หยุด';
+  let voice=null;if(sel&&sel.value)voice=vs.find(v=>v.voiceURI===sel.value)||null;if(!voice)voice=vs[0]||null;
+  let i=0;
+  const next=()=>{
+    if(my!==ttsTok)return;
+    if(i>=chunks.length){if(ttsBtn===btn){btn.classList.remove('on');btn.textContent='🔊 ฟัง';ttsBtn=null;}return;}
+    const u=new SpeechSynthesisUtterance(chunks[i++]);u.lang='th-TH';if(voice)u.voice=voice;u.rate=1;u.pitch=ttsPitch();
+    ttsKeep=u;u.onend=next;u.onerror=()=>{if(my===ttsTok){ttsStop();}};
+    try{speechSynthesis.speak(u);}catch(e){ttsStop();}
+  };
+  setTimeout(()=>{if(my!==ttsTok)return;try{speechSynthesis.resume();}catch(e){}next();},220);
+}
+function chatSayRow(text){
+  const box=document.getElementById('chatMsgs'),last=box.lastElementChild;if(!last)return;
+  const row=document.createElement('div');row.className='csay';
+  row.innerHTML='<button type="button" class="csay-b">🔊 ฟัง</button><select hidden></select><select class="csay-p" title="ระดับเสียง"><option>ปกติ</option><option>สูง</option><option>สูงมาก</option></select><span class="csay-n"></span>';
+  const b=row.querySelector('button'),sel=row.querySelector('select'),note=row.querySelector('.csay-n');
+  const fill=()=>{const vs=ttsVoices();if(vs.length<2){sel.hidden=true;return;}
+    let cur='';try{cur=localStorage.getItem('projVoice')||'';}catch(e){}
+    sel.innerHTML=vs.map(v=>'<option value="'+chatEsc(v.voiceURI)+'"'+(v.voiceURI===cur?' selected':'')+'>'+chatEsc(v.name)+'</option>').join('');sel.hidden=false;};
+  const ps=row.querySelector('.csay-p');let pk='สูง';try{pk=localStorage.getItem('projPitch')||'สูง';}catch(e){}ps.value=TTS_P[pk]?pk:'สูง';
+  ps.addEventListener('change',()=>{try{localStorage.setItem('projPitch',ps.value);}catch(e){}if(ttsBtn===b)ttsSpeak(b,text,sel,note);});
+  fill();try{speechSynthesis.addEventListener('voiceschanged',fill);}catch(e){}
+  sel.addEventListener('change',()=>{try{localStorage.setItem('projVoice',sel.value);}catch(e){}if(ttsBtn===b)ttsSpeak(b,text,sel,note);});
+  b.addEventListener('click',()=>{if(!TTS_OK){note.textContent='เบราว์เซอร์นี้ไม่รองรับการอ่านออกเสียง ลองเปิดหน้านี้ด้วย Safari หรือ Chrome โดยตรง (ไม่ใช่ในแอป LINE/Facebook)';return;}ttsSpeak(b,text,sel,note);});
+  last.appendChild(row);
+}
 function chatSetBusy(b){chatBusy=b;const s=document.getElementById('chatSend'),i=document.getElementById('chatIn');
   if(s)s.disabled=b;if(i)i.disabled=b;}
 function chatPwForm(){
@@ -5222,15 +5319,15 @@ async function chatSend(q){
   q=(q||'').trim();if(!q||chatBusy)return;
   if(!CHAT_URL){chatAdd('me',chatEsc(q));chatAdd('bot','<p>ยังไม่ได้ตั้งค่าแชท: ต้องใส่ URL ของ Apps Script ที่ตัวแปร <code>CHAT_URL</code> ใน index.html ก่อนครับ</p>','err');return;}
   chatAdd('me',chatEsc(q));const inp=document.getElementById('chatIn');if(inp)inp.value='';
-  const w=chatAdd('bot','<span class="ctyping">กำลังค้นข้อมูล…</span>');chatSetBusy(true);
+  if(TTS_OK)ttsStop();const w=chatAdd('bot','<span class="ctyping">กำลังค้นข้อมูล…</span>');chatSetBusy(true);
   try{
     const r=await chatAsk(q);
-    if(r.text!==undefined){w.innerHTML=chatFmt(r.text);if(r.exports&&r.exports.length)chatExpButtons(r.exports);}
+    if(r.text!==undefined){w.innerHTML=chatFmt(r.text);chatSayRow(r.text);if(r.exports&&r.exports.length)chatExpButtons(r.exports);}
     else{w.className='cm bot err';w.innerHTML='<p>'+chatEsc(r.error)+'</p>';if(r.code==='auth'){chatPw='';try{localStorage.removeItem('projChatPw');}catch(e){}chatPwForm();}}
   }catch(e){w.className='cm bot err';w.innerHTML='<p>เชื่อมต่อตัวกลางไม่ได้ ('+chatEsc(e&&e.message||e)+') ตรวจ URL, การ Deploy และอินเทอร์เน็ตครับ</p>';chatHist.pop();}
   chatSetBusy(false);const box=document.getElementById('chatMsgs');box.scrollTop=box.scrollHeight;
 }
-function chatClear(){chatHist=[];document.getElementById('chatMsgs').innerHTML='';chatIntro();}
+function chatClear(){if(TTS_OK)ttsStop();chatHist=[];document.getElementById('chatMsgs').innerHTML='';chatIntro();}
 function chatIntro(){
   const chips=CHAT_SUGGEST.map((s,i)=>'<button type="button" class="cchip" data-i="'+i+'">'+chatEsc(s)+'</button>').join('');
   let dt='';try{dt=document.getElementById('lastUpdated').textContent;}catch(e){}
@@ -5248,7 +5345,7 @@ function chatLayout(){
 function chatToggle(open){
   const p=document.getElementById('chatPanel'),b=document.getElementById('chatFab');if(!p)return;
   const o=open===undefined?!p.classList.contains('open'):open;
-  p.classList.toggle('open',o);b.classList.toggle('hide',o);
+  p.classList.toggle('open',o);b.classList.toggle('hide',o);if(!o&&TTS_OK)ttsStop();
   if(o){chatLayout();if(!document.getElementById('chatMsgs').children.length)chatIntro();}   /* ไม่โฟกัสช่องพิมพ์เอง กันคีย์บอร์ดเด้ง */
 }
 function chatBig(){const p=document.getElementById('chatPanel');p.classList.toggle('big');chatLayout();}
